@@ -53,7 +53,8 @@ struct ShareView: View {
     private var amount: Double? {
         Double(amountText.replacingOccurrences(of: ",", with: "."))
     }
-    private var canSave: Bool { (amount ?? 0) > 0 && !peer.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// Basta el monto: sin comercio se guarda como «Desconocido» y se corrige después en la app.
+    private var canSave: Bool { (amount ?? 0) > 0 }
     private var options: [CategoryOption] { isIncome ? CategoryOption.ingresos : CategoryOption.gastos }
     private var providerName: String {
         switch provider { case "yape": return "Yape"; case "plin": return "Plin"; case "googlePay": return "Google Wallet"; case "lemon": return "Lemon"; case "transferencia": return "Transferencia"; case "tarjeta": return "Tarjeta"; default: return "Otra app" }
@@ -135,7 +136,7 @@ struct ShareView: View {
         guard let amount, amount > 0 else { return }
         var item: [String: Any] = [
             "amount": amount,
-            "peer": peer.trimmingCharacters(in: .whitespaces),
+            "peer": peer.trimmingCharacters(in: .whitespaces).isEmpty ? "Desconocido" : peer.trimmingCharacters(in: .whitespaces),
             "provider": provider,
             "type": isIncome ? "ingreso" : "gasto",
             "channel": "captura",
