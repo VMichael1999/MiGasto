@@ -370,6 +370,7 @@ class ExpensesNotifier extends StateNotifier<List<Movimiento>>
       longitud: (item['longitude'] as num?)?.toDouble(),
       precision: (item['accuracy'] as num?)?.toDouble(),
       lugar: item['place'] as String?,
+      notes: await _destinationNote(rawText),
       textoOriginal: rawText,
       entreMisCuentas: await _entreMisCuentas(rawText, peer),
       moneda: moneda,
@@ -397,6 +398,15 @@ class ExpensesNotifier extends StateNotifier<List<Movimiento>>
 
   /// Lector de reglas para reconocer transferencias entre cuentas propias (se carga una vez).
   static Future<PaymentReader?>? _reader;
+
+  /// «Destino: Plin» si la constancia dice a qué billetera o banco llegó el dinero (un yape a
+  /// un Plin); vacío si no.
+  Future<String> _destinationNote(String rawText) async {
+    if (rawText.isEmpty) return '';
+    final reader = await (_reader ??= PaymentReader.fromAsset().then<PaymentReader?>((r) => r).catchError((_) => null));
+    final destination = reader?.destination(rawText);
+    return destination == null ? '' : 'Destino: $destination';
+  }
 
   /// Si un pago es entre cuentas del propio usuario: lo dice el texto («a tu cuenta») o el
   /// nombre del pago es el del perfil.

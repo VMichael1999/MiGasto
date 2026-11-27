@@ -70,6 +70,18 @@ class PaymentReader {
   /// tu cuenta BCP»). Esas transferencias no son gastos ni ingresos de verdad.
   bool isOwnTransfer(String text) => _ownTransfer.any((r) => r.hasMatch(text));
 
+  /// A qué billetera o banco llegó el dinero, si la constancia lo dice («Destino Plin» de Yape,
+  /// «Entidad de destino Dale» del BBVA); `null` si no.
+  String? destination(String text) {
+    final pattern = _rules['destination'] as String?;
+    if (pattern == null) return null;
+    final value = RegExp(pattern, caseSensitive: false, unicode: true)
+        .firstMatch(text)
+        ?.group(1)
+        ?.trim();
+    return value == null || value.isEmpty ? null : value;
+  }
+
   static List<RegExp> _compileAll(dynamic list) => (list as List)
       .map((p) => RegExp(p as String, caseSensitive: false, unicode: true))
       .toList();

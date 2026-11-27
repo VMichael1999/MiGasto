@@ -471,22 +471,30 @@ void main() {
   });
 
   group('constancia de Yape desde noviembre de 2026', () {
-    test('Yape a un Plin: «Compartir» no es el nombre', () {
+    test('Yape a un Plin: «Compartir» no es el nombre y el destino es Plin', () {
       const text = '¡Yapeaste! Compartir S/ 30 Ana Pérez Ríos 27 nov. 2026 | 5:30 p.m. DATOS DE LA TRANSACCIÓN '
           'Nro. de celular *** *** 123 Destino Plin Nro. de operación 1234567 Nuevo Yapeo';
       final p = read(text)!;
       expect(p.amount, 30.0);
       expect(p.peer, 'Ana Pérez Ríos');
       expect(p.provider, 'yape');
+      expect(reader.destination(text), 'Plin');
     });
 
-    test('servicio: el nombre es el servicio, no el titular', () {
+    test('servicio: el nombre es el servicio, no el titular, y no hay destino', () {
       const text = '¡Yapeaste el servicio! Compartir S/ 569 Vana 27 nov. 2026 | 5:27 p.m. DATOS DE LA TRANSACCIÓN '
           'Servicio Código de Pago Código de cliente A123456 Titular Ana Pérez Ríos '
           'Nro. de operación 00012345 Yapear otro servicio';
       final p = read(text)!;
       expect(p.amount, 569.0);
       expect(p.peer, 'Vana');
+      expect(reader.destination(text), isNull);
+    });
+
+    test('la entidad de destino del BBVA y un destino al final del texto', () {
+      expect(reader.destination('Entidad de destino Dale Comisión S/ 0.00'), 'Dale');
+      expect(reader.destination('Destino: Banco de la Nación'), 'Banco de la Nación');
+      expect(reader.destination('Yapeaste S/ 25.50 a Tambo'), isNull);
     });
   });
 }

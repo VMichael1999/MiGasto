@@ -90,6 +90,8 @@
   "screenReceipt": "datos de la transacci[oó]n",
   "operationStamp": "\\d{1,2}\\s+\\p{L}{3,5}\\.?\\s+\\d{4}[\\s|]+\\d{1,2}:\\d{2}\\s*[ap]\\.?\\s*m\\.?",
   "_notaOperationStamp": "Fecha y hora de la constancia: «01 oct. 2026 12:36 p. m.» o, desde noviembre de 2026, «27 nov. 2026 | 5:27 p.m.» (Yape las separa con una barra).",
+  "destination": "(?:entidad de |banco de )?destino\\s*:?\\s+(\\p{L}[\\p{L}\\p{N} .&-]{0,30}?)(?=\\s+(?:n(?:ro|º|°|o)\\.?\\s|n[uú]mero|c[oó]digo|fecha|monto|comisi[oó]n|tipo de|cuenta|operaci[oó]n|titular|nuevo yapeo)|\\s*$)",
+  "_notaDestination": "A qué billetera o banco llegó el dinero («Destino Plin» de Yape, «Entidad de destino Dale» del BBVA). Se guarda en la nota del movimiento.",
   "operationId": "(?:n(?:ro|º|°|o)\\.?|número|numero)\\s+de\\s+operaci[oó]n\\s*:?\\s*(\\d{5,})",
   "income": [
     "te yap(?:e|eó|eo|earon)(?![\\p{L}\\p{N}])",
