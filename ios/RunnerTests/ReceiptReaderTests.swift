@@ -154,10 +154,68 @@ final class ReceiptReaderTests: XCTestCase {
         XCTAssertEqual(p.peer, "Vana")
     }
 
+    /// La imagen que arma el botón «Compartir» de Yape, con las posiciones que da Vision: el «S/»
+    /// sale «$/» y el dibujo del billete trae texto encima del monto. El titular es inventado.
+    func testLaImagenQueComparteYapeConElBillete() throws {
+        let p = try XCTUnwrap(reader.parse(receipt: [
+            box("yape", x: 0.135, to: 0.273, y: 0.832, h: 0.073),
+            box("SANTA", x: 0.720, to: 0.882, y: 0.881, h: 0.035),
+            box("ROSA", x: 0.720, to: 0.864, y: 0.846, h: 0.036),
+            box("DE LIMA", x: 0.720, to: 0.868, y: 0.813, h: 0.028),
+            box("¡Yapeaste el servicio!", x: 0.067, to: 0.556, y: 0.629, h: 0.042),
+            box("$/ 569", x: 0.071, to: 0.372, y: 0.541, h: 0.070),
+            box("Vana", x: 0.074, to: 0.184, y: 0.459, h: 0.034),
+            box("• 27 nov. 2026 | O 5:27 p.m.", x: 0.080, to: 0.586, y: 0.408, h: 0.026),
+            box("DATOS DE LA TRANSACCIÓN", x: 0.077, to: 0.462, y: 0.317, h: 0.026),
+            box("Servicio", x: 0.078, to: 0.216, y: 0.259, h: 0.022),
+            box("Código de Pago", x: 0.644, to: 0.925, y: 0.257, h: 0.031),
+            box("Código de cliente", x: 0.078, to: 0.379, y: 0.206, h: 0.028),
+            box("A123456", x: 0.753, to: 0.924, y: 0.207, h: 0.025),
+            box("Titular", x: 0.075, to: 0.189, y: 0.155, h: 0.024),
+            box("Ana Lucía Pérez Ríos", x: 0.338, to: 0.922, y: 0.153, h: 0.028),
+            box("Nro. de operación", x: 0.078, to: 0.384, y: 0.102, h: 0.028),
+            box("00012345", x: 0.736, to: 0.922, y: 0.103, h: 0.023),
+        ]))
+        XCTAssertEqual(p.amount, 569)
+        XCTAssertEqual(p.provider, "yape")
+        XCTAssertFalse(p.isIncome)
+        XCTAssertEqual(p.peer, "Vana")
+    }
+
+    /// Captura de pantalla con la hora del teléfono y el billete «MIGUEL GRAU» encima del monto.
+    func testLaCapturaConElBilleteTomaElNombreDeDebajoDelMonto() throws {
+        let p = try XCTUnwrap(reader.parse(receipt: [
+            box("5:39", x: 0.135, to: 0.233, y: 0.965, h: 0.018),
+            box("MIGUEL", x: 0.730, to: 0.918, y: 0.844, h: 0.023),
+            box("yape", x: 0.145, to: 0.274, y: 0.821, h: 0.044),
+            box("GRAU", x: 0.729, to: 0.877, y: 0.822, h: 0.019),
+            box("¡Yapeaste!", x: 0.078, to: 0.340, y: 0.692, h: 0.026),
+            box("Compartir", x: 0.660, to: 0.912, y: 0.693, h: 0.021),
+            box("S/ 30", x: 0.074, to: 0.322, y: 0.631, h: 0.047),
+            box("Ana Lucía Pérez Ríos", x: 0.094, to: 0.700, y: 0.577, h: 0.023),
+            box("• 27 nov. 2026 | • 5:30 p.m.", x: 0.085, to: 0.629, y: 0.543, h: 0.019),
+            box("DATOS DE LA TRANSACCIÓN", x: 0.079, to: 0.491, y: 0.485, h: 0.016),
+        ]))
+        XCTAssertEqual(p.amount, 30)
+        XCTAssertEqual(p.peer, "Ana Lucía Pérez Ríos")
+    }
+
+    func testDebajoDelMontoUnaFechaNoEsElNombre() throws {
+        let p = try XCTUnwrap(reader.parse(receipt: [
+            box("Transferencia exitosa", x: 0.2, to: 0.8, y: 0.8),
+            box("S/ 25.50", x: 0.3, to: 0.7, y: 0.7, h: 0.04),
+            box("24 noviembre 2026,21:56", x: 0.2, to: 0.8, y: 0.62),
+        ]))
+        XCTAssertEqual(p.amount, 25.5)
+        XCTAssertEqual(p.peer, "Desconocido")
+    }
+
     func testElSimboloDelSolMalLeidoSoloSeCorrigeAntesDeUnaCifra() {
         func fixed(_ t: String) -> String { ReceiptLayout.withSolesSymbol(box(t, x: 0, to: 1, y: 0.5)).text }
         XCTAssertEqual(fixed("SI 30"), "S/ 30")
         XCTAssertEqual(fixed("S|569"), "S/569")
+        XCTAssertEqual(fixed("$/ 569"), "S/ 569")
+        XCTAssertEqual(fixed("$ 20.00"), "$ 20.00")
         XCTAssertEqual(fixed("SI"), "S/")
         XCTAssertEqual(fixed("S/ 12.50"), "S/ 12.50")
         XCTAssertEqual(fixed("SIN COMISIÓN"), "SIN COMISIÓN")

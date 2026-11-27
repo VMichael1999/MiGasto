@@ -40,10 +40,11 @@ enum ReceiptLayout {
     }
 
     /// En la constancia de Yape el «S/» va pequeño junto a un monto enorme, y Vision lo lee
-    /// «SI» o «S|» («SI 30»). Al inicio de un texto y antes de una cifra, es el símbolo del sol.
+    /// «SI», «S|» o «$/» («SI 30», «$/ 569»). Al inicio de un texto y antes de una cifra, es el
+    /// símbolo del sol. Un «$» solo no se toca: puede ser un monto en dólares.
     static func withSolesSymbol(_ box: TextBox) -> TextBox {
         let fixed = box.text.replacingOccurrences(
-            of: "^(\\s*)S\\s?[I|l!](?=\\s*(?:\\d|$))", with: "$1S/", options: .regularExpression)
+            of: "^(\\s*)(?:S\\s?[I|l!]|\\$\\s?/)(?=\\s*(?:\\d|$))", with: "$1S/", options: .regularExpression)
         return TextBox(text: fixed, minX: box.minX, maxX: box.maxX, midY: box.midY, height: box.height)
     }
 
@@ -127,9 +128,25 @@ final class PaymentReader {
         let rows = ReceiptLayout.rows(boxes)
         let lines = ReceiptLayout.lines(rows)
         guard let base = parse(lines: lines) ?? unnamedReceipt(lines.joined(separator: " ")) else { return nil }
-        guard let labeled = labeledPeer(ReceiptLayout.fields(rows)) else { return base }
-        return ParsedPayment(amount: base.amount, peer: labeled, provider: base.provider,
+        // El nombre de la tabla manda; si no hay, el que va debajo del monto. Lo que está encima
+        // (la hora del teléfono, el dibujo del billete de Yape: «SANTA ROSA DE LIMA») no cuenta.
+        guard let peer = labeledPeer(ReceiptLayout.fields(rows)) ?? peerBelowAmount(lines) else { return base }
+        return ParsedPayment(amount: base.amount, peer: peer, provider: base.provider,
                              isIncome: base.isIncome, currency: base.currency)
+    }
+
+    /// En una constancia el monto va solo en su línea y el nombre justo debajo («S/ 569» y
+    /// «Vana»). `nil` si el monto no va solo o lo que sigue no parece un nombre.
+    private func peerBelowAmount(_ lines: [String]) -> String? {
+        guard let i = lines.firstIndex(where: { line in
+            guard let m = amountRegex.firstMatch(in: line, range: fullRange(line)) else { return false }
+            let rest = (line as NSString).replacingCharacters(in: m.range, with: "")
+            return rest.range(of: "\\p{L}", options: .regularExpression) == nil
+        }), i + 1 < lines.count else { return nil }
+        let next = lines[i + 1]
+        guard isPeerLine(next) else { return nil }
+        let name = clean(next)
+        return name.isEmpty ? nil : name
     }
 
     /// Una constancia que no dice de qué app es: el monto y, si se sabe, si entró o salió.
@@ -213,6 +230,8 @@ final class PaymentReader {
         let lower = t.lowercased()
         let noise = ["código", "codigo", "operación", "operacion", "fecha", "hora", "destino", "número", "numero", "yape", "plin", "compartir", "constancia"]
         if noise.contains(where: { lower.contains($0) }) { return false }
+        // Una fecha u hora («24 noviembre 2026,21:56») no es un nombre.
+        if t.range(of: "\\d{1,2}:\\d{2}|(?<!\\d)20\\d{2}(?!\\d)", options: .regularExpression) != nil { return false }
         let digits = t.filter { $0.isNumber }.count
         return digits * 2 < t.count
     }
