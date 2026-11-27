@@ -29,7 +29,7 @@ enum ReceiptLayout {
     /// van en la misma fila si sus centros están a menos de media línea de altura.
     static func rows(_ boxes: [TextBox]) -> [[TextBox]] {
         var rows: [[TextBox]] = []
-        for box in boxes.sorted(by: { $0.midY > $1.midY }) {
+        for box in boxes.map(withSolesSymbol).sorted(by: { $0.midY > $1.midY }) {
             if let first = rows.last?.first, abs(first.midY - box.midY) < min(first.height, box.height) / 2 {
                 rows[rows.count - 1].append(box)
             } else {
@@ -37,6 +37,14 @@ enum ReceiptLayout {
             }
         }
         return rows.map { $0.sorted { $0.minX < $1.minX } }
+    }
+
+    /// En la constancia de Yape el «S/» va pequeño junto a un monto enorme, y Vision lo lee
+    /// «SI» o «S|» («SI 30»). Al inicio de un texto y antes de una cifra, es el símbolo del sol.
+    static func withSolesSymbol(_ box: TextBox) -> TextBox {
+        let fixed = box.text.replacingOccurrences(
+            of: "^(\\s*)S\\s?[I|l!](?=\\s*(?:\\d|$))", with: "$1S/", options: .regularExpression)
+        return TextBox(text: fixed, minX: box.minX, maxX: box.maxX, midY: box.midY, height: box.height)
     }
 
     static func lines(_ rows: [[TextBox]]) -> [String] {
@@ -337,7 +345,7 @@ final class PaymentReader {
         // Emojis de los títulos («¡Recibiste un Plin! 💸»).
         t = t.replacingOccurrences(of: "\\p{So}", with: " ", options: .regularExpression)
         t = t.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-        t = t.replacingOccurrences(of: "^[\\s:,\\-¡!.*_]+|[\\s:,\\-¡!.*_]+$", with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "^[\\s:,\\-¡!.*_•·|]+|[\\s:,\\-¡!.*_•·|]+$", with: "", options: .regularExpression)
         // Sin ninguna letra no es un nombre («****534», la cuenta de destino de Interbank).
         return t.range(of: "\\p{L}", options: .regularExpression) != nil ? t : ""
     }

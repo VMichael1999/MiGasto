@@ -82,7 +82,7 @@ class ReaderRules private constructor(
      * misma constancia cuando el número de operación no se alcanza a ver en pantalla.
      */
     fun operationStamp(text: String): String? =
-        operationStampRegex?.find(text)?.value?.lowercase()?.replace(Regex("[\\s.]+"), "")
+        operationStampRegex?.find(text)?.value?.lowercase()?.replace(Regex("[\\s.|]+"), "")
 
     /** Paquetes de las apps cuyas notificaciones se leen. */
     val apps: Set<String> = strings(rules.getJSONArray("apps")).toSet()
@@ -219,7 +219,7 @@ class ReaderRules private constructor(
         // Emojis de los títulos («¡Recibiste un Plin! 💸»).
         t = t.replace(Regex("\\p{So}"), " ")
         t = t.replace(Regex("\\s+"), " ")
-        t = t.replace(Regex("^[\\s:,\\-¡!.*_]+|[\\s:,\\-¡!.*_]+$"), "")
+        t = t.replace(Regex("^[\\s:,\\-¡!.*_•·|]+|[\\s:,\\-¡!.*_•·|]+$"), "")
         // Sin ninguna letra no es un nombre («****534», la cuenta de destino de Interbank).
         return if (Regex("\\p{L}").containsMatchIn(t)) t else ""
     }

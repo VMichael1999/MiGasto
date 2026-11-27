@@ -451,6 +451,9 @@ void main() {
       expect(stamp.firstMatch('S/ 134.85 BanBif 01 oct. 2026 12:36 p. m. DATOS')?.group(0),
           '01 oct. 2026 12:36 p. m.');
       expect(stamp.hasMatch('Yape! MICHAEL te envió un pago por S/ 1'), isFalse);
+      // Desde noviembre de 2026 Yape separa la fecha y la hora con una barra.
+      expect(stamp.firstMatch('S/ 30 Ana Pérez 27 nov. 2026 | 5:30 p.m. DATOS')?.group(0),
+          '27 nov. 2026 | 5:30 p.m.');
     });
 
     test('de una pantalla solo cuenta la constancia, no el inicio con el saldo', () {
@@ -464,6 +467,26 @@ void main() {
     test('un texto sin número de operación no inventa uno', () {
       expect(op('Yape! MICHAEL te envió un pago por S/ 1'), isNull);
       expect(op('Código de cliente: 73654903'), isNull);
+    });
+  });
+
+  group('constancia de Yape desde noviembre de 2026', () {
+    test('Yape a un Plin: «Compartir» no es el nombre', () {
+      const text = '¡Yapeaste! Compartir S/ 30 Ana Pérez Ríos 27 nov. 2026 | 5:30 p.m. DATOS DE LA TRANSACCIÓN '
+          'Nro. de celular *** *** 123 Destino Plin Nro. de operación 1234567 Nuevo Yapeo';
+      final p = read(text)!;
+      expect(p.amount, 30.0);
+      expect(p.peer, 'Ana Pérez Ríos');
+      expect(p.provider, 'yape');
+    });
+
+    test('servicio: el nombre es el servicio, no el titular', () {
+      const text = '¡Yapeaste el servicio! Compartir S/ 569 Vana 27 nov. 2026 | 5:27 p.m. DATOS DE LA TRANSACCIÓN '
+          'Servicio Código de Pago Código de cliente A123456 Titular Ana Pérez Ríos '
+          'Nro. de operación 00012345 Yapear otro servicio';
+      final p = read(text)!;
+      expect(p.amount, 569.0);
+      expect(p.peer, 'Vana');
     });
   });
 }

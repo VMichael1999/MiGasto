@@ -239,7 +239,7 @@ class PaymentReader {
     // Emojis de los títulos («¡Recibiste un Plin! 💸»).
     t = t.replaceAll(RegExp(r'\p{So}', unicode: true), ' ');
     t = t.replaceAll(RegExp(r'\s+'), ' ');
-    t = t.replaceAll(RegExp(r'^[\s:,\-¡!.*_]+|[\s:,\-¡!.*_]+$'), '');
+    t = t.replaceAll(RegExp(r'^[\s:,\-¡!.*_•·|]+|[\s:,\-¡!.*_•·|]+$'), '');
     // Sin ninguna letra no es un nombre («****534», la cuenta de destino de Interbank).
     return RegExp(r'\p{L}', unicode: true).hasMatch(t) ? t : '';
   }

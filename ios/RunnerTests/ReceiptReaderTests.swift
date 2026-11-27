@@ -105,6 +105,65 @@ final class ReceiptReaderTests: XCTestCase {
         XCTAssertEqual(p.amount, 12)
     }
 
+    /// Constancia de Yape desde noviembre de 2026, con las posiciones que da Vision en una captura
+    /// real; el nombre es inventado. Vision lee el «S/» pequeño como «SI».
+    func testYapeoAUnPlinConElSimboloLeidoComoSI() throws {
+        let p = try XCTUnwrap(reader.parse(receipt: [
+            box("5:39", x: 0.135, to: 0.233, y: 0.965, h: 0.018),
+            box("yape", x: 0.145, to: 0.274, y: 0.821, h: 0.044),
+            box("¡Yapeaste!", x: 0.078, to: 0.340, y: 0.692, h: 0.026),
+            box("Compartir", x: 0.660, to: 0.912, y: 0.693, h: 0.021),
+            box("SI 30", x: 0.074, to: 0.322, y: 0.631, h: 0.047),
+            box("Ana Lucía Pérez Ríos", x: 0.094, to: 0.700, y: 0.577, h: 0.023),
+            box("• 27 nov. 2026 | • 5:30 p.m.", x: 0.085, to: 0.629, y: 0.543, h: 0.019),
+            box("DATOS DE LA TRANSACCIÓN", x: 0.079, to: 0.491, y: 0.485, h: 0.016),
+            box("Nro. de celular", x: 0.082, to: 0.352, y: 0.443, h: 0.018),
+            box("Destino", x: 0.082, to: 0.223, y: 0.411, h: 0.016),
+            box("Nro. de operación", x: 0.081, to: 0.412, y: 0.375, h: 0.020),
+            box("*** *** 123", x: 0.707, to: 0.916, y: 0.446, h: 0.016),
+            box("Plin", x: 0.846, to: 0.915, y: 0.411, h: 0.016),
+            box("1234567", x: 0.739, to: 0.918, y: 0.377, h: 0.016),
+            box("Nuevo Yapeo", x: 0.405, to: 0.655, y: 0.289, h: 0.021),
+        ]))
+        XCTAssertEqual(p.amount, 30)
+        XCTAssertEqual(p.provider, "yape")
+        XCTAssertFalse(p.isIncome)
+        XCTAssertEqual(p.peer, "Ana Lucía Pérez Ríos")
+    }
+
+    func testYapeoDeUnServicioTomaElServicioYNoAlTitular() throws {
+        let p = try XCTUnwrap(reader.parse(receipt: [
+            box("¡Yapeaste el servicio!", x: 0.075, to: 0.592, y: 0.703, h: 0.028),
+            box("Compartir", x: 0.660, to: 0.912, y: 0.703, h: 0.021),
+            box("SI 569", x: 0.074, to: 0.398, y: 0.642, h: 0.048),
+            box("Vana", x: 0.082, to: 0.195, y: 0.589, h: 0.019),
+            box("• 27 nov. 2026 | © 5:27 p.m.", x: 0.085, to: 0.626, y: 0.554, h: 0.022),
+            box("DATOS DE LA TRANSACCIÓN", x: 0.079, to: 0.491, y: 0.496, h: 0.015),
+            box("Servicio", x: 0.081, to: 0.230, y: 0.456, h: 0.017),
+            box("Código de cliente", x: 0.081, to: 0.403, y: 0.420, h: 0.021),
+            box("Titular", x: 0.082, to: 0.201, y: 0.387, h: 0.016),
+            box("Nro. de operación", x: 0.081, to: 0.415, y: 0.353, h: 0.022),
+            box("Código de Pago", x: 0.616, to: 0.916, y: 0.454, h: 0.022),
+            box("A123456", x: 0.739, to: 0.918, y: 0.422, h: 0.016),
+            box("Ana Lucía Pérez Ríos", x: 0.289, to: 0.915, y: 0.387, h: 0.018),
+            box("00012345", x: 0.717, to: 0.918, y: 0.355, h: 0.018),
+        ]))
+        XCTAssertEqual(p.amount, 569)
+        XCTAssertEqual(p.provider, "yape")
+        XCTAssertFalse(p.isIncome)
+        XCTAssertEqual(p.peer, "Vana")
+    }
+
+    func testElSimboloDelSolMalLeidoSoloSeCorrigeAntesDeUnaCifra() {
+        func fixed(_ t: String) -> String { ReceiptLayout.withSolesSymbol(box(t, x: 0, to: 1, y: 0.5)).text }
+        XCTAssertEqual(fixed("SI 30"), "S/ 30")
+        XCTAssertEqual(fixed("S|569"), "S/569")
+        XCTAssertEqual(fixed("SI"), "S/")
+        XCTAssertEqual(fixed("S/ 12.50"), "S/ 12.50")
+        XCTAssertEqual(fixed("SIN COMISIÓN"), "SIN COMISIÓN")
+        XCTAssertEqual(fixed("Servicio"), "Servicio")
+    }
+
     func testSinMontoOConUnaCompraRechazadaNoHayPago() {
         XCTAssertNil(reader.parse(receipt: [box("Operación exitosa", x: 0.2, to: 0.8, y: 0.8)]))
         XCTAssertNil(reader.parse(receipt: [box("Compra rechazada por S/ 30.00", x: 0.1, to: 0.9, y: 0.8)]))

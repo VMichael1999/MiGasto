@@ -14,7 +14,7 @@ object ReceiptTime {
     const val MAX_AGE_MS = 15 * 60 * 1000L
 
     private val stampRegex = Regex(
-        "(\\d{1,2})\\s+(\\p{L}{3,5})\\.?\\s+(\\d{4})\\s+(\\d{1,2}):(\\d{2})\\s*([ap])\\.?\\s*m\\.?",
+        "(\\d{1,2})\\s+(\\p{L}{3,5})\\.?\\s+(\\d{4})[\\s|]+(\\d{1,2}):(\\d{2})\\s*([ap])\\.?\\s*m\\.?",
         RegexOption.IGNORE_CASE,
     )
 

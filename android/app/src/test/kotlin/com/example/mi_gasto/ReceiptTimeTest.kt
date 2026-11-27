@@ -22,6 +22,11 @@ class ReceiptTimeTest {
         assertEquals(at(2026, Calendar.OCTOBER, 1, 12, 36), ReceiptTime.parse(text, lima))
     }
 
+    @Test fun desdeNoviembreYapeSeparaLaFechaYLaHoraConUnaBarra() {
+        val text = "¡Yapeaste! S/ 30 Ana Pérez 27 nov. 2026 | 5:30 p.m. DATOS DE LA TRANSACCIÓN"
+        assertEquals(at(2026, Calendar.NOVEMBER, 27, 17, 30), ReceiptTime.parse(text, lima))
+    }
+
     @Test fun lasDoceDeLaNocheSonLaHoraCero() {
         assertEquals(at(2026, Calendar.NOVEMBER, 24, 0, 5), ReceiptTime.parse("24 nov. 2026 12:05 a. m.", lima))
         assertEquals(at(2026, Calendar.NOVEMBER, 24, 21, 48), ReceiptTime.parse("24 nov 2026 09:48 p.m.", lima))
