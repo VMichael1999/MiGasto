@@ -406,7 +406,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           _buildRow(
             icon: Icons.place_outlined,
             title: 'Guardar dónde pagaste',
-            subtitle: 'En cada automatización de Atajos, agrega «Obtener ubicación actual» antes de la acción de MiGasto y pásala en «Ubicación». Se guarda solo en los gastos.',
+            subtitle: 'Agrega «Obtener ubicación actual» a tus automatizaciones. Solo en los gastos.',
+            tag: 'Abrir Atajos',
+            onTap: () => ref.read(permissionsCheckerProvider).openShortcuts(),
           ),
           _buildDivider(),
         ],

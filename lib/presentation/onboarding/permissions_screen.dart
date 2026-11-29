@@ -164,7 +164,7 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen>
                     // Ubicación (opcional, también en iPhone): solo mientras la app está en uso.
                     SizedBox(height: _isAndroid ? 0 : 22),
                     _step(_isAndroid ? 5 : 1, 'Permite la ubicación (opcional)',
-                        'Para ver en el mapa dónde pagaste y centrarlo donde estás. Solo se usa cuando tú lo pides, nunca en segundo plano.',
+                        'Para ver en el mapa dónde pagaste y centrarlo donde estás. Solo cuando tú lo pides; en segundo plano, solo si activas «Guardar dónde pagaste» en Ajustes.',
                         _locationOn),
                     if (!_locationOn)
                       Padding(
