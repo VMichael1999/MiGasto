@@ -555,6 +555,45 @@ void main() {
       expect(c.read(expensesStateProvider), isEmpty);
     });
 
+    Map<String, dynamic> pendingExpense(String id, String type, int at) => {
+          'id': id,
+          'amount': 8,
+          'peer': 'TOTTUS EL AGUSTIN',
+          'provider': 'tarjeta',
+          'type': type,
+          'rawText': 'Tu compra fue realizada con éxito en TOTTUS EL AGUSTIN por 8 PEN',
+          'confirmed': false,
+          'at': at,
+        };
+
+    test('«Guardar dónde pagaste»: la ubicación llega después y se agrega al gasto', () async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final c = await containerWithQueue(jsonEncode([
+        pendingExpense('ref-3', 'gasto', now),
+        {'action': 'location', 'id': 'ref-3', 'latitude': -12.04, 'longitude': -76.99, 'accuracy': 15, 'at': now + 3000},
+      ]));
+      addTearDown(c.dispose);
+
+      final m = c.read(expensesStateProvider).single;
+      expect(m.latitud, -12.04);
+      expect(m.longitud, -76.99);
+      expect(m.precision, 15);
+    });
+
+    test('la ubicación no se agrega a un ingreso ni a un gasto que ya no existe', () async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final c = await containerWithQueue(jsonEncode([
+        pendingExpense('ref-4', 'ingreso', now),
+        {'action': 'location', 'id': 'ref-4', 'latitude': -12.04, 'longitude': -76.99, 'at': now + 3000},
+        {'action': 'location', 'id': 'no-existe', 'latitude': -12.04, 'longitude': -76.99, 'at': now + 3000},
+      ]));
+      addTearDown(c.dispose);
+
+      final list = c.read(expensesStateProvider);
+      expect(list, hasLength(1));
+      expect(list.single.latitud, isNull);
+    });
+
     test('un pago de Apple Pay guarda tarjeta, canal Wallet y ubicación', () async {
       final c = await containerWithQueue(jsonEncode([
         {

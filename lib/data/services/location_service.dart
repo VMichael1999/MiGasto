@@ -14,7 +14,7 @@ class CapturedLocation {
   final double longitude;
 
   /// Metros.
-  final double accuracy;
+  final double? accuracy;
 
   /// Dirección legible, obtenida en el teléfono a partir de las coordenadas.
   final String? place;
@@ -55,6 +55,10 @@ abstract class LocationService {
   Future<bool> requestPermission();
 
   Future<LocationResult> captureCurrent();
+
+  /// «Av. Arequipa 3120, San Isidro», o `null` si no se puede resolver.
+  Future<String?> addressOf(double latitude, double longitude);
+
   Future<void> openAppSettings();
 }
 
@@ -116,6 +120,9 @@ class DeviceLocationService implements LocationService {
       return const LocationResult.failed(LocationFailure.unavailable);
     }
   }
+
+  @override
+  Future<String?> addressOf(double latitude, double longitude) => _address(latitude, longitude);
 
   /// "Av. Arequipa 3120, San Isidro". Se resuelve en el teléfono.
   Future<String?> _address(double lat, double lng) async {

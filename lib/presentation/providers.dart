@@ -117,6 +117,26 @@ class AutoSaveExpenseNotifier extends StateNotifier<bool> {
   }
 }
 
+/// «Guardar dónde pagaste» (Ajustes, Android). Apagado por defecto. Encendido, al detectar un
+/// gasto el lector nativo toma la ubicación de ese momento (necesita «Permitir todo el tiempo») y
+/// la pasa en la cola como `{"action": "location", "id": …}`. En iPhone la toma Atajos
+/// («Obtener ubicación actual»). El código nativo lee `flutter.migasto_save_payment_location`.
+const keySavePaymentLocation = 'migasto_save_payment_location';
+
+final savePaymentLocationProvider = StateNotifierProvider<SavePaymentLocationNotifier, bool>((ref) {
+  return SavePaymentLocationNotifier(ref.read(sharedPreferencesProvider));
+});
+
+class SavePaymentLocationNotifier extends StateNotifier<bool> {
+  SavePaymentLocationNotifier(this._prefs) : super(_prefs.getBool(keySavePaymentLocation) ?? false);
+  final SharedPreferences _prefs;
+
+  void set(bool value) {
+    _prefs.setBool(keySavePaymentLocation, value);
+    state = value;
+  }
+}
+
 /// Si el usuario ocultó los montos (botón del ojo en Resumen). Se recuerda entre aperturas.
 const keyBalanceHidden = 'migasto_balance_hidden';
 
@@ -306,6 +326,7 @@ class ExpensesNotifier extends StateNotifier<List<Movimiento>>
       if (!state.any((e) => e.id == id)) await _loadExpenses();
       if (action == 'confirm') await confirmMovimiento(id);
       if (action == 'discard') await deleteExpense(id);
+      if (action == 'location') await _addPaymentLocation(id, item);
       return;
     }
 
@@ -383,6 +404,23 @@ class ExpensesNotifier extends StateNotifier<List<Movimiento>>
   }
 
   static double _round2(double v) => (v * 100).roundToDouble() / 100;
+
+  /// Dónde se hizo el gasto [id] (Android, «Guardar dónde pagaste»). Si el usuario ya puso una
+  /// ubicación a mano, se respeta; si descartó el gasto, no hay nada que completar.
+  Future<void> _addPaymentLocation(String id, Map<String, dynamic> item) async {
+    final lat = (item['latitude'] as num?)?.toDouble();
+    final lng = (item['longitude'] as num?)?.toDouble();
+    if (lat == null || lng == null) return;
+    final m = state.where((e) => e.id == id).firstOrNull;
+    if (m == null || m.tieneUbicacion || !m.esGasto) return;
+    final place = await _ref.read(locationServiceProvider).addressOf(lat, lng);
+    await updateExpense(m.copyWith(
+      latitud: lat,
+      longitud: lng,
+      precision: (item['accuracy'] as num?)?.toDouble(),
+      lugar: place,
+    ));
+  }
 
   /// Cargos en dólares guardados sin tipo de cambio (no había internet): se completan apenas
   /// se consigue uno.
@@ -855,6 +893,23 @@ class PermissionsChecker {
       return result ?? false;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Ubicación «Permitir todo el tiempo», para «Guardar dónde pagaste» (Android).
+  Future<bool> isBackgroundLocationGranted() async {
+    try {
+      return await _channel.invokeMethod<bool>('isBackgroundLocationGranted') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> requestBackgroundLocation() async {
+    try {
+      await _channel.invokeMethod('requestBackgroundLocation');
+    } catch (_) {
+      // Sin canal (pruebas): nada que pedir.
     }
   }
 

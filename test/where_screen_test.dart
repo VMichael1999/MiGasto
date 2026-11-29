@@ -24,6 +24,8 @@ class _FakeLocation implements LocationService {
   }
 
   @override
+  Future<String?> addressOf(double latitude, double longitude) async => null;
+  @override
   Future<void> openAppSettings() async {}
 }
 
