@@ -1,36 +1,69 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../core/theme/app_tokens.dart';
 import '../../core/theme/mg_colors.dart';
+import '../../core/widgets/mg_map_marker.dart';
+import '../../domain/entities/movimiento.dart';
+import '../../shared/format.dart';
+import '../providers.dart';
 
 /// «Agregar ubicación»: el mapa empieza donde estás y lo mueves hasta donde pagaste (si lo
 /// agregas después, ya no estás en la tienda). El pin queda fijo al centro; se guarda el punto
 /// que está debajo. Devuelve ese punto, o `null` si se cancela.
-class PlacePickerScreen extends StatefulWidget {
-  const PlacePickerScreen({super.key, required this.start, required this.merchant});
+class PlacePickerScreen extends ConsumerStatefulWidget {
+  const PlacePickerScreen({
+    super.key,
+    required this.start,
+    required this.merchant,
+    this.category = Categoria.compras,
+    this.amount,
+  });
 
   final LatLng start;
 
   /// Para el título: «¿Dónde pagaste en Tottus?».
   final String merchant;
 
-  static Future<LatLng?> show(BuildContext context, {required LatLng start, required String merchant}) {
-    return Navigator.of(context, rootNavigator: true).push<LatLng>(MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => PlacePickerScreen(start: start, merchant: merchant),
-    ));
+  final Categoria category;
+  final double? amount;
+
+  static Future<LatLng?> show(
+    BuildContext context, {
+    required LatLng start,
+    required String merchant,
+    Categoria category = Categoria.compras,
+    double? amount,
+  }) {
+    return Navigator.of(context, rootNavigator: true).push<LatLng>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => PlacePickerScreen(
+          start: start,
+          merchant: merchant,
+          category: category,
+          amount: amount,
+        ),
+      ),
+    );
   }
 
   @override
-  State<PlacePickerScreen> createState() => _PlacePickerScreenState();
+  ConsumerState<PlacePickerScreen> createState() => _PlacePickerScreenState();
 }
 
-class _PlacePickerScreenState extends State<PlacePickerScreen> {
+class _PlacePickerScreenState extends ConsumerState<PlacePickerScreen> {
   late LatLng _target = widget.start;
+  bool _isMoving = false;
 
   @override
   Widget build(BuildContext context) {
+    final markerStyle = ref.watch(mapMarkerStyleProvider);
+    final darkMap = ref.watch(mapDarkThemeProvider);
+    final amountLabel =
+        widget.amount == null ? 'Aquí pagué' : '-${formatSoles(widget.amount!)}';
+
     return Scaffold(
       backgroundColor: MgColors.bg,
       appBar: AppBar(
@@ -50,8 +83,16 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
         children: [
           Positioned.fill(
             child: GoogleMap(
-              initialCameraPosition: CameraPosition(target: widget.start, zoom: 17),
+              initialCameraPosition:
+                  CameraPosition(target: widget.start, zoom: 17),
+              style: darkMap ? MgMapStyles.dark : null,
+              onCameraMoveStarted: () {
+                if (!_isMoving) setState(() => _isMoving = true);
+              },
               onCameraMove: (p) => _target = p.target,
+              onCameraIdle: () {
+                if (_isMoving) setState(() => _isMoving = false);
+              },
               zoomControlsEnabled: false,
               mapToolbarEnabled: false,
               myLocationEnabled: true,
@@ -59,14 +100,14 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
               compassEnabled: false,
             ),
           ),
-          // El pin apunta al centro con la punta: se sube la mitad de su alto.
-          const IgnorePointer(
-            child: Center(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: 44),
-                child: Icon(Icons.location_on_rounded, size: 44, color: MgColors.acc),
-              ),
-            ),
+          // Pin personalizado de MiGasto con elevación suave al desplazar el mapa.
+          MgFloatingCenterPin(
+            style: markerStyle,
+            merchant: widget.merchant,
+            category: widget.category,
+            amountText: amountLabel,
+            darkMap: darkMap,
+            isMoving: _isMoving,
           ),
           Positioned(
             left: 18,
@@ -78,7 +119,10 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: MgColors.card,
                       borderRadius: BorderRadius.circular(16),
@@ -87,7 +131,11 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                     child: const Text(
                       'Mueve el mapa hasta el lugar donde pagaste.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontFamily: AppText.fontFamily, fontSize: 12.5, color: MgColors.ink2),
+                      style: TextStyle(
+                        fontFamily: AppText.fontFamily,
+                        fontSize: 12.5,
+                        color: MgColors.ink2,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -95,13 +143,19 @@ class _PlacePickerScreenState extends State<PlacePickerScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: MgColors.acc,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     onPressed: () => Navigator.of(context).pop(_target),
                     child: const Text(
                       'Guardar este lugar',
-                      style: TextStyle(fontFamily: AppText.fontFamily, fontSize: 15, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontFamily: AppText.fontFamily,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],

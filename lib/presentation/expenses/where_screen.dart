@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../core/config/env.dart';
+import '../../core/widgets/mg_map_marker.dart';
 import '../../core/widgets/mg_toast.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../domain/aliases.dart';
@@ -25,6 +26,12 @@ class _Zone {
     final lat = items.fold(0.0, (s, m) => s + m.latitud!) / items.length;
     final lng = items.fold(0.0, (s, m) => s + m.longitud!) / items.length;
     return LatLng(lat, lng);
+  }
+
+  Categoria get dominantCategory {
+    if (items.isEmpty) return Categoria.compras;
+    final sorted = [...items]..sort((a, b) => b.amount.compareTo(a.amount));
+    return sorted.first.category;
   }
 
   /// "Wong y 2 más": el comercio de mayor monto y cuántos hay además.
@@ -113,7 +120,25 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final zones = _zones(ref.watch(expensesStateProvider));
+    final markerStyle = ref.watch(mapMarkerStyleProvider);
+    final darkMap = ref.watch(mapDarkThemeProvider);
     final first = zones.isEmpty ? const LatLng(-12.0464, -77.0428) : zones.first.center;
+
+    BitmapDescriptor iconForZone(_Zone z) {
+      final spec = MgMapMarkerSpec(
+        style: markerStyle,
+        category: z.dominantCategory,
+        title: z.name,
+        amountText: formatSoles(z.total),
+        darkMap: darkMap,
+      );
+      final cached = MgMapMarkerBitmap.peek(spec);
+      if (cached != null) return cached;
+      MgMapMarkerBitmap.resolve(spec).then((_) {
+        if (mounted) setState(() {});
+      });
+      return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet);
+    }
 
     return Scaffold(
       body: Column(
@@ -129,6 +154,7 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
                   child: Env.hasMapsKey
                       ? GoogleMap(
                           initialCameraPosition: CameraPosition(target: first, zoom: 13),
+                          style: darkMap ? MgMapStyles.dark : null,
                           onMapCreated: (c) {
                             _map = c;
                             _fit(zones);
@@ -138,6 +164,8 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
                               Marker(
                                 markerId: MarkerId(z.name),
                                 position: z.center,
+                                icon: iconForZone(z),
+                                anchor: MgMapMarkerBitmap.anchor,
                                 infoWindow: InfoWindow(
                                   title: z.name,
                                   snippet: '${z.items.length} pagos · ${formatSoles(z.total)}',

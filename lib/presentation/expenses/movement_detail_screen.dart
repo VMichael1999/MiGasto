@@ -794,7 +794,13 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
       // Con mapa, se elige el lugar: si lo agregas después, ya no estás donde pagaste.
       if (Env.hasMapsKey && context.mounted) {
         final start = LatLng(location.latitude, location.longitude);
-        final picked = await PlacePickerScreen.show(context, start: start, merchant: m.merchant);
+        final picked = await PlacePickerScreen.show(
+          context,
+          start: start,
+          merchant: m.merchant,
+          category: m.category,
+          amount: m.amount,
+        );
         if (picked == null || !mounted) return;
         // Si no se movió, es la ubicación del teléfono (con su precisión); si se movió, el
         // punto elegido (sin precisión: lo puso el usuario).
@@ -1037,18 +1043,63 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
   }
 }
 
-/// Tarjeta pequeña con mapa, dirección y precisión.
-class _MapCard extends StatelessWidget {
+/// Tarjeta pequeña con mapa, dirección, precisión y marcador personalizado de MiGasto.
+class _MapCard extends ConsumerStatefulWidget {
   const _MapCard({required this.movimiento});
 
   final Movimiento movimiento;
 
   @override
+  ConsumerState<_MapCard> createState() => _MapCardState();
+}
+
+class _MapCardState extends ConsumerState<_MapCard> {
+  BitmapDescriptor? _customIcon;
+  String? _resolvedKey;
+
+  void _ensureMarkerLoaded(MgMapMarkerSpec spec) {
+    if (!Env.hasMapsKey) return;
+    final cached = MgMapMarkerBitmap.peek(spec);
+    final key =
+        '${spec.style.key}|${spec.category?.name}|${spec.title}|${spec.amountText}|${spec.darkMap}';
+    if (cached != null) {
+      _customIcon = cached;
+      _resolvedKey = key;
+      return;
+    }
+    if (_resolvedKey == key) return;
+    _resolvedKey = key;
+    MgMapMarkerBitmap.resolve(spec).then((bmp) {
+      if (!mounted || _resolvedKey != key) return;
+      setState(() => _customIcon = bmp);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final m = movimiento;
+    final m = widget.movimiento;
+    final markerStyle = ref.watch(mapMarkerStyleProvider);
+    final darkMap = ref.watch(mapDarkThemeProvider);
+    final aliases = ref.watch(aliasesProvider);
+
     final point = LatLng(m.latitud!, m.longitud!);
-    final address = m.lugar ?? '${m.latitud!.toStringAsFixed(5)}, ${m.longitud!.toStringAsFixed(5)}';
-    final precision = m.precision == null ? '' : ' · precisión ±${m.precision!.round()} m';
+    final address =
+        m.lugar ?? '${m.latitud!.toStringAsFixed(5)}, ${m.longitud!.toStringAsFixed(5)}';
+    final precision =
+        m.precision == null ? '' : ' · precisión ±${m.precision!.round()} m';
+
+    final merchantLabel = displayName(m.merchant, aliases);
+    final signedAmount = '${m.esIngreso ? '+' : '-'}${formatSoles(m.amount)}';
+    final spec = MgMapMarkerSpec(
+      style: markerStyle,
+      category: m.category,
+      title: merchantLabel,
+      amountText: signedAmount,
+      darkMap: darkMap,
+    );
+    _ensureMarkerLoaded(spec);
+
+    final catColor = CategoryIcon.colorForCategory(m.category);
 
     return MgCard(
       padding: EdgeInsets.zero,
@@ -1059,12 +1110,36 @@ class _MapCard extends StatelessWidget {
           children: [
             if (Env.hasMapsKey)
               SizedBox(
-                height: 120,
+                height: 152,
                 child: IgnorePointer(
                   child: GoogleMap(
-                    initialCameraPosition: CameraPosition(target: point, zoom: 16),
-                    markers: {Marker(markerId: const MarkerId('pago'), position: point)},
-                    liteModeEnabled: defaultTargetPlatform == TargetPlatform.android,
+                    initialCameraPosition:
+                        CameraPosition(target: point, zoom: 16),
+                    style: darkMap ? MgMapStyles.dark : null,
+                    markers: {
+                      Marker(
+                        markerId: const MarkerId('pago'),
+                        position: point,
+                        icon: _customIcon ??
+                            BitmapDescriptor.defaultMarkerWithHue(
+                              BitmapDescriptor.hueViolet,
+                            ),
+                        anchor: MgMapMarkerBitmap.anchor,
+                      ),
+                    },
+                    circles: {
+                      if (m.precision != null && m.precision! > 0)
+                        Circle(
+                          circleId: const CircleId('precision_pago'),
+                          center: point,
+                          radius: m.precision!.clamp(8.0, 90.0),
+                          fillColor: catColor.withValues(alpha: 0.14),
+                          strokeColor: catColor.withValues(alpha: 0.42),
+                          strokeWidth: 1,
+                        ),
+                    },
+                    liteModeEnabled:
+                        defaultTargetPlatform == TargetPlatform.android,
                     zoomControlsEnabled: false,
                     mapToolbarEnabled: false,
                     myLocationButtonEnabled: false,
@@ -1076,7 +1151,20 @@ class _MapCard extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  const Icon(Icons.location_on_outlined, size: 20, color: MgColors.ink2),
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: catColor.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.location_on_outlined,
+                      size: 17,
+                      color: catColor,
+                    ),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -1093,7 +1181,9 @@ class _MapCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          m.precision == null ? 'Elegida en el mapa' : 'Ubicación del teléfono$precision',
+                          m.precision == null
+                              ? 'Elegida en el mapa'
+                              : 'Ubicación del teléfono$precision',
                           style: const TextStyle(
                             fontFamily: AppText.fontFamily,
                             fontSize: 11.5,
