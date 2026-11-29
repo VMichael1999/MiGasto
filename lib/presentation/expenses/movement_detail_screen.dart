@@ -1074,6 +1074,33 @@ class _MapCardState extends ConsumerState<_MapCard> {
     });
   }
 
+  /// Abre el mapa grande en la ubicación guardada; si se mueve el punto, se guarda el nuevo
+  /// lugar (elegido a mano: sin precisión) con su dirección.
+  Future<void> _editLocation(BuildContext context, Movimiento m, LatLng current) async {
+    final service = ref.read(locationServiceProvider);
+    final notifier = ref.read(expensesStateProvider.notifier);
+    final picked = await PlacePickerScreen.show(
+      context,
+      start: current,
+      merchant: m.merchant,
+      category: m.category,
+      amount: m.amount,
+    );
+    if (picked == null || !mounted) return;
+    final moved = Geolocator.distanceBetween(
+            current.latitude, current.longitude, picked.latitude, picked.longitude) > 3;
+    if (!moved) return;
+    await notifier.setLocation(
+      m.id,
+      CapturedLocation(
+        latitude: picked.latitude,
+        longitude: picked.longitude,
+        accuracy: null,
+        place: await service.addressOf(picked.latitude, picked.longitude),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = widget.movimiento;
@@ -1112,10 +1139,17 @@ class _MapCardState extends ConsumerState<_MapCard> {
             if (Env.hasMapsKey)
               SizedBox(
                 height: 152,
-                child: IgnorePointer(
-                  child: GoogleMap(
+                // Tocar el mapa abre el mapa grande para mover la ubicación.
+                // En iPhone el mapa nativo se queda con el toque: el mapa mismo avisa (onTap) y no se
+                // mueve ni hace zoom; el botón «Cambiar» de encima hace lo mismo.
+                child: _TapToEditMap(onTap: () => _editLocation(context, m, point), child: GoogleMap(
                     // Con otra ubicación se crea de nuevo: la cámara inicial es la del punto nuevo.
                     key: ValueKey(point),
+                    onTap: (_) => _editLocation(context, m, point),
+                    scrollGesturesEnabled: false,
+                    zoomGesturesEnabled: false,
+                    rotateGesturesEnabled: false,
+                    tiltGesturesEnabled: false,
                     initialCameraPosition:
                         CameraPosition(target: point, zoom: 16),
                     // El marcador crece hacia arriba desde el punto (con el chip, casi 100 px): se
@@ -1131,6 +1165,8 @@ class _MapCardState extends ConsumerState<_MapCard> {
                               BitmapDescriptor.hueViolet,
                             ),
                         anchor: MgMapMarkerBitmap.anchorFor(spec),
+                        onTap: () => _editLocation(context, m, point),
+                        consumeTapEvents: true,
                       ),
                     },
                     circles: {
@@ -1150,8 +1186,7 @@ class _MapCardState extends ConsumerState<_MapCard> {
                     mapToolbarEnabled: false,
                     myLocationButtonEnabled: false,
                     compassEnabled: false,
-                  ),
-                ),
+                  )),
               ),
             Padding(
               padding: const EdgeInsets.all(14),
@@ -1200,6 +1235,61 @@ class _MapCardState extends ConsumerState<_MapCard> {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// El mapa chico del detalle con el botón «Cambiar» arriba a la derecha, para que se note que se
+/// puede tocar. El toque sobre el mapa lo avisa el propio mapa (en iPhone es una vista nativa).
+class _TapToEditMap extends StatelessWidget {
+  const _TapToEditMap({required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Cambiar la ubicación',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            child,
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: MgColors.card.withValues(alpha: 0.92),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: MgColors.line),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.edit_location_alt_outlined, size: 14, color: MgColors.acc2),
+                    SizedBox(width: 5),
+                    Text(
+                      'Cambiar',
+                      style: TextStyle(
+                        fontFamily: AppText.fontFamily,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: MgColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
