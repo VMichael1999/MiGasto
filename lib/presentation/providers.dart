@@ -381,6 +381,9 @@ class ExpensesNotifier extends StateNotifier<List<Movimiento>>
       id: (item['id'] as String?) ?? _uuid.v4(),
       amount: amount,
       merchant: peer,
+      // En Yape, Plin y transferencias el nombre del aviso es a quién se pagó; el comercio
+      // empieza igual y el usuario lo cambia al editar.
+      pagadoA: source.pagaAPersonas && peer != 'Desconocido' ? peer : null,
       category: category,
       source: source,
       date: at,

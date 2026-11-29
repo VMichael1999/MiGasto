@@ -566,6 +566,22 @@ void main() {
           'at': at,
         };
 
+    test('un yape guarda a quién se pagó; una compra con tarjeta, no', () async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final c = await containerWithQueue(jsonEncode([
+        {'id': 'y1', 'amount': 15, 'peer': 'Ana Pérez', 'provider': 'yape', 'type': 'gasto',
+          'rawText': 'Yapeaste S/ 15 a Ana Pérez', 'confirmed': true, 'at': now},
+        {'id': 'c1', 'amount': 8, 'peer': 'TOTTUS', 'provider': 'tarjeta', 'type': 'gasto',
+          'rawText': 'Compra en TOTTUS', 'confirmed': true, 'at': now - 600000},
+      ]));
+      addTearDown(c.dispose);
+
+      final byId = {for (final m in c.read(expensesStateProvider)) m.id: m};
+      expect(byId['y1']!.pagadoA, 'Ana Pérez');
+      expect(byId['y1']!.merchant, 'Ana Pérez');
+      expect(byId['c1']!.pagadoA, isNull);
+    });
+
     test('«Guardar dónde pagaste»: la ubicación llega después y se agrega al gasto', () async {
       final now = DateTime.now().millisecondsSinceEpoch;
       final c = await containerWithQueue(jsonEncode([
