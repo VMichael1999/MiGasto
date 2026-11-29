@@ -34,6 +34,8 @@ class _FakePermissions extends PermissionsChecker {
   @override
   Future<bool> mayNeedRestrictedSettings() async => restricted;
   @override
+  Future<bool> isBackgroundLocationGranted() async => true;
+  @override
   Future<void> openAutostartSettings() async => calls.add('inicio');
   @override
   Future<void> openAppDetails() async => calls.add('ficha');

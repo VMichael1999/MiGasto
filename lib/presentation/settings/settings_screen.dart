@@ -51,6 +51,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _alertsOn = false;
   bool _overlayOn = false;
 
+  /// Ubicación «Permitir todo el tiempo» (para «Guardar dónde pagaste»).
+  bool _backgroundLocationOn = false;
+
   /// Marca con su propio «inicio automático» (Xiaomi, Huawei, Oppo, Vivo), o `null`.
   String? _autostartVendor;
 
@@ -90,8 +93,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final overlay = await permissions.isOverlayGranted();
     final vendor = await permissions.autostartVendor();
     final restricted = await permissions.mayNeedRestrictedSettings();
+    final backgroundLocation = await permissions.isBackgroundLocationGranted();
     if (!mounted) return;
     setState(() {
+      _backgroundLocationOn = backgroundLocation;
       _autostartVendor = vendor;
       _maybeRestricted = restricted;
       _alertsOn = alerts;
@@ -398,6 +403,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             ),
           ),
           _buildDivider(),
+          _buildRow(
+            icon: Icons.place_outlined,
+            title: 'Guardar dónde pagaste',
+            subtitle: 'En cada automatización de Atajos, agrega «Obtener ubicación actual» antes de la acción de MiGasto y pásala en «Ubicación». Se guarda solo en los gastos.',
+          ),
+          _buildDivider(),
         ],
         // Yape, Plin y Google Wallet: solo se detectan en Android (lectura de notificaciones).
         if (_isAndroid) ...[
@@ -567,6 +578,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           ),
         ),
         _buildDivider(),
+        _buildPaymentLocationRow(),
+        _buildDivider(),
         _buildRow(
           icon: Icons.science_outlined,
           title: 'Modo captura',
@@ -717,6 +730,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   }
 
   /// Fila estándar interactiva (.rw) con InkWell confinado al radio de la tarjeta
+  /// «Guardar dónde pagaste» (Android): el lector toma la ubicación al detectar un gasto, con la
+  /// app cerrada, así que necesita la ubicación «Permitir todo el tiempo».
+  Widget _buildPaymentLocationRow() {
+    final on = ref.watch(savePaymentLocationProvider);
+    final missing = on && !_backgroundLocationOn;
+    final permissions = ref.read(permissionsCheckerProvider);
+    return _buildRow(
+      icon: Icons.place_outlined,
+      title: 'Guardar dónde pagaste',
+      subtitle: missing
+          ? 'Falta permitir la ubicación «Todo el tiempo»: MiGasto la toma con la app cerrada. Toca aquí para activarla.'
+          : 'Al detectar un gasto se guarda el lugar donde estás en ese momento. Nunca en los ingresos. Necesita la ubicación «Todo el tiempo».',
+      onTap: missing ? permissions.requestBackgroundLocation : null,
+      trailing: Switch(
+        value: on,
+        onChanged: (v) {
+          ref.read(savePaymentLocationProvider.notifier).set(v);
+          if (v && !_backgroundLocationOn) permissions.requestBackgroundLocation();
+        },
+      ),
+    );
+  }
+
   Widget _buildRow({
     required IconData icon,
     required String title,
