@@ -22,3 +22,4 @@ export 'empty_state.dart';
 export 'mg_field.dart';
 export 'confirm_sheet.dart';
 export 'register_sheet.dart';
+export 'mg_map_marker.dart';
