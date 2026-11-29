@@ -91,17 +91,23 @@ struct RegistrarPagoWalletIntent: AppIntent {
     @Parameter(title: "Pago", description: "La «Entrada de atajo» de la automatización de Wallet")
     var pago: String
 
+    /// Al pasar la «Entrada de atajo» como texto, Atajos entrega el comercio pero no el monto.
+    @Parameter(title: "Monto", description: "Opcional: «Entrada de atajo» › Monto. Sin esto el pago queda en S/ 0 para completarlo a mano")
+    var monto: String?
+
     @Parameter(title: "Ubicación", description: "Opcional: la acción «Obtener ubicación actual», para ver dónde pagaste en el mapa")
     var ubicacion: CLPlacemark?
 
     static var parameterSummary: some ParameterSummary {
         Summary("Registrar pago de Wallet \(\.$pago)") {
+            \.$monto
             \.$ubicacion
         }
     }
 
     func perform() async throws -> some IntentResult {
-        let parsed = WalletTextParser.parse(pago)
+        var parsed = WalletTextParser.parse(pago)
+        if let monto, let amount = AmountParser.parse(monto), amount > 0 { parsed.amount = amount }
         let original = String(pago.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))
         var item = WalletPayment.item(
             amount: parsed.amount,
@@ -239,14 +245,14 @@ enum WalletTextParser {
     }
 }
 
-/// Lee montos como "25.50", "S/ 25,50" o "1,200.50".
+/// Lee montos como "25.50", "S/ 25,50", "S/. 8.00", "8 PEN" o "1,200.50": el primer número.
 enum AmountParser {
     static func parse(_ raw: String) -> Double? {
-        var s = raw.filter { $0.isNumber || $0 == "." || $0 == "," }
-        guard !s.isEmpty else { return nil }
-        let thousands = try? NSRegularExpression(pattern: "^\\d{1,3}(,\\d{3})+(\\.\\d+)?$")
-        let range = NSRange(s.startIndex..., in: s)
-        if thousands?.firstMatch(in: s, range: range) != nil {
+        guard let re = try? NSRegularExpression(pattern: "\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:[.,]\\d+)?"),
+              let m = re.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)),
+              let r = Range(m.range, in: raw) else { return nil }
+        var s = String(raw[r])
+        if s.range(of: "^\\d{1,3}(,\\d{3})+(\\.\\d+)?$", options: .regularExpression) != nil {
             s = s.replacingOccurrences(of: ",", with: "")
         } else {
             s = s.replacingOccurrences(of: ",", with: ".")

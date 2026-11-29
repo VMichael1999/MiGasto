@@ -47,4 +47,33 @@ final class WalletPaymentTests: XCTestCase {
         XCTAssertEqual(i["peer"] as? String, "Pago con Apple Pay")
         XCTAssertNil(i["card"])
     }
+
+    /// La «Entrada de atajo» como texto trae el comercio pero no el monto (el pago en Tottus).
+    func testSoloElComercioQuedaPorCompletar() {
+        let i = item("Tottus, Departamento de Lima", autoSaveExpense: false)
+        XCTAssertEqual(i["amount"] as? Double, 0)
+        XCTAssertEqual(i["peer"] as? String, "Tottus, Departamento de Lima")
+    }
+
+    func testElMontoSeLeeEnTodasSusFormas() {
+        XCTAssertEqual(AmountParser.parse("8"), 8)
+        XCTAssertEqual(AmountParser.parse("S/ 8.00"), 8)
+        XCTAssertEqual(AmountParser.parse("S/. 8.00"), 8)
+        XCTAssertEqual(AmountParser.parse("PEN 8.00"), 8)
+        XCTAssertEqual(AmountParser.parse("8 PEN"), 8)
+        XCTAssertEqual(AmountParser.parse("S/ 25,50"), 25.5)
+        XCTAssertEqual(AmountParser.parse("1,200.50"), 1200.5)
+        XCTAssertNil(AmountParser.parse("Tottus"))
+    }
+
+    func testElAvisoDeCompraDelBbvaSeLee() throws {
+        let reader = try XCTUnwrap(AvisoReader.shared)
+        let i = try XCTUnwrap(AvisoReader.item(
+            from: "BBVA COMPRA ACEPTADA Tu compra fue realizada con éxito en TOTTUS EL AGUSTIN por 8 PEN con tarjeta de débito *1234",
+            reader: reader, now: now, autoSave: (false, false)))
+        XCTAssertEqual(i["amount"] as? Double, 8)
+        XCTAssertEqual(i["peer"] as? String, "TOTTUS EL AGUSTIN")
+        XCTAssertEqual(i["provider"] as? String, "tarjeta")
+        XCTAssertEqual(AvisoReader.body(for: i), "S/ 8.00 · TOTTUS EL AGUSTIN · Tarjeta")
+    }
 }
