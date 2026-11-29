@@ -43,11 +43,11 @@ enum MapMarkerStyle {
 
   String get description => switch (this) {
         MapMarkerStyle.squircle =>
-          'Insignia oscura con el squircle de la categoría y punto POS cian.',
+          'Insignia oscura con el squircle de la categoría, punto POS cian y chip superior.',
         MapMarkerStyle.pill =>
-          'Muestra ícono, nombre del lugar y monto en soles directamente en el pin.',
+          'Integra ícono, lugar y monto en soles dentro de una sola cápsula compacta.',
         MapMarkerStyle.crystal =>
-          'Gota clásica con acabado 3D violeta, reflejo cian y medallón oscuro.',
+          'Gota clásica con acabado 3D violeta, reflejo cian, medallón y chip superior.',
       };
 
   static MapMarkerStyle fromKey(String? raw) {
@@ -91,6 +91,7 @@ class MgMapMarkerSpec {
     this.amountText = '-S/ 24.90',
     this.darkMap = true,
     this.showGroundDot = true,
+    this.showTopChip = true,
   });
 
   final MapMarkerStyle style;
@@ -100,22 +101,66 @@ class MgMapMarkerSpec {
   final bool darkMap;
   final bool showGroundDot;
 
+  /// En las variantes A (`squircle`) y C (`crystal`), muestra arriba el chip flotante
+  /// oscuro con `[ Comercio   -S/ 24.90 ]` tal como en el boceto HTML.
+  final bool showTopChip;
+
+  bool get hasFloatingChip => showTopChip && style != MapMarkerStyle.pill;
+
   Color get categoryColor => CategoryIcon.colorForCategory(category);
   IconData get categoryIcon => CategoryIcon.iconForCategory(category);
 
-  static String _shortTitle(String raw) {
+  Color get chipAmountColor =>
+      categoryColor == MgColors.acc ? MgColors.acc2 : categoryColor;
+
+  static String _shortTitle(String raw, {int maxChars = 15}) {
     final clean = raw.trim();
     if (clean.isEmpty) return 'Pago';
-    return clean.length <= 15 ? clean : '${clean.substring(0, 14)}…';
+    return clean.length <= maxChars ? clean : '${clean.substring(0, maxChars - 1)}…';
   }
 
-  /// Calcula el tamaño lógico exacto del lienzo para que no se recorten sombras ni bordes.
+  /// Mide el ancho exacto del chip superior `[ Comercio  -S/ 24.90 ]`.
+  double computeChipWidth() {
+    final merchantTp = TextPainter(
+      text: TextSpan(
+        text: _shortTitle(title, maxChars: 20),
+        style: const TextStyle(
+          fontFamily: AppText.fontFamily,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    final amountTp = TextPainter(
+      text: TextSpan(
+        text: amountText,
+        style: const TextStyle(
+          fontFamily: AppText.fontFamily,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+      ),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    return (10 + merchantTp.width + 7 + amountTp.width + 10).clamp(84.0, 224.0);
+  }
+
+  /// Calcula el tamaño lógico exacto del lienzo para que no se recorten sombras, bordes ni el chip.
   Size computeSize() {
+    final extraTop = hasFloatingChip ? 32.0 : 0.0;
+    final minChipCanvasW = hasFloatingChip ? computeChipWidth() + 12.0 : 0.0;
+
     switch (style) {
       case MapMarkerStyle.squircle:
-        return const Size(58, 64);
+        return Size(math.max(58.0, minChipCanvasW), 64.0 + extraTop);
       case MapMarkerStyle.crystal:
-        return const Size(54, 64);
+        return Size(math.max(54.0, minChipCanvasW), 64.0 + extraTop);
       case MapMarkerStyle.pill:
         final titleTp = TextPainter(
           text: TextSpan(
@@ -165,9 +210,92 @@ class MgMapMarkerPainter extends CustomPainter {
     }
   }
 
+  /// Dibuja el chip flotante superior `[ Tambo+ Riva Agüero   -S/ 24.90 ]` idéntico al boceto HTML.
+  void _paintFloatingChip(Canvas canvas, double cx, double top) {
+    final merchantTp = TextPainter(
+      text: TextSpan(
+        text: MgMapMarkerSpec._shortTitle(spec.title, maxChars: 20),
+        style: const TextStyle(
+          fontFamily: AppText.fontFamily,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: MgColors.ink,
+          height: 1.1,
+        ),
+      ),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    final amountTp = TextPainter(
+      text: TextSpan(
+        text: spec.amountText,
+        style: TextStyle(
+          fontFamily: AppText.fontFamily,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: spec.chipAmountColor,
+          height: 1.1,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    final chipW = (10 + merchantTp.width + 7 + amountTp.width + 10).clamp(84.0, 224.0);
+    const chipH = 25.0;
+    final chipRect = Rect.fromCenter(
+      center: Offset(cx, top + chipH / 2),
+      width: chipW,
+      height: chipH,
+    );
+    final chipRRect = RRect.fromRectAndRadius(chipRect, const Radius.circular(11));
+
+    // Contraste exterior en mapa claro para que nunca se pierda sobre calles blancas
+    if (!spec.darkMap) {
+      canvas.drawRRect(
+        chipRRect.inflate(1.3),
+        Paint()..color = Colors.white,
+      );
+    }
+
+    // Sombra suave debajo del chip
+    canvas.drawRRect(
+      chipRRect.shift(const Offset(0, 3)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.45)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5),
+    );
+
+    // Fondo #15151B y borde violeta #3A2F6B
+    canvas.drawRRect(chipRRect, Paint()..color = MgColors.card);
+    canvas.drawRRect(
+      chipRRect,
+      Paint()
+        ..color = spec.darkMap ? MgColors.accLine : MgColors.card2
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1,
+    );
+
+    // Texto izquierdo (comercio) y derecho (monto en color de categoría)
+    final contentW = merchantTp.width + 7 + amountTp.width;
+    final startX = cx - contentW / 2;
+    merchantTp.paint(
+      canvas,
+      Offset(startX, chipRect.center.dy - merchantTp.height / 2),
+    );
+    amountTp.paint(
+      canvas,
+      Offset(
+        startX + merchantTp.width + 7,
+        chipRect.center.dy - amountTp.height / 2,
+      ),
+    );
+  }
+
   void _paintGroundAnchor(Canvas canvas, Offset anchor, Color accent) {
     if (!spec.showGroundDot) return;
-    // Sombra elíptica suave sobre el mapa
     final shadowRect = Rect.fromCenter(
       center: Offset(anchor.dx, anchor.dy + 0.5),
       width: 14,
@@ -180,7 +308,6 @@ class MgMapMarkerPainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2),
     );
 
-    // Punto exacto de la coordenada
     canvas.drawCircle(
       anchor,
       3.6,
@@ -198,14 +325,19 @@ class MgMapMarkerPainter extends CustomPainter {
 
   void _paintSquircle(Canvas canvas, Size size) {
     final cx = size.width / 2;
+    final topShift = spec.hasFloatingChip ? 32.0 : 0.0;
     final anchor = Offset(cx, size.height - 4);
     final catColor = spec.categoryColor;
     final borderColor = spec.darkMap ? MgColors.acc : MgColors.card;
 
+    if (spec.hasFloatingChip) {
+      _paintFloatingChip(canvas, cx, 3.0);
+    }
+
     _paintGroundAnchor(canvas, anchor, catColor);
 
     const boxSize = 44.0;
-    const top = 6.0;
+    final top = 6.0 + topShift;
     final bodyRect = Rect.fromCenter(
       center: Offset(cx, top + boxSize / 2),
       width: boxSize,
@@ -213,7 +345,6 @@ class MgMapMarkerPainter extends CustomPainter {
     );
     final bodyRRect = RRect.fromRectAndRadius(bodyRect, const Radius.circular(14));
 
-    // Halo exterior de contraste (blanco en mapa claro, resplandor violeta en mapa oscuro)
     if (spec.darkMap) {
       canvas.drawRRect(
         bodyRRect.inflate(1),
@@ -228,7 +359,6 @@ class MgMapMarkerPainter extends CustomPainter {
       );
     }
 
-    // Sombra de elevación
     canvas.drawRRect(
       bodyRRect.shift(const Offset(0, 3)),
       Paint()
@@ -236,7 +366,6 @@ class MgMapMarkerPainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5),
     );
 
-    // Punta inferior integrada hacia el punto de anclaje
     final beakTop = bodyRect.bottom - 1.5;
     final beakTipY = anchor.dy - 2.2;
     final beakPath = Path()
@@ -257,7 +386,6 @@ class MgMapMarkerPainter extends CustomPainter {
       );
     }
 
-    // Carcasa principal #1E1E28 -> #14141A
     final shellPaint = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
@@ -283,13 +411,11 @@ class MgMapMarkerPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.7,
     );
-    // Tapa la unión interna entre el squircle y el pico inferior
     canvas.drawRect(
       Rect.fromCenter(center: Offset(cx, bodyRect.bottom - 0.8), width: 10.5, height: 2.4),
       Paint()..color = const Color(0xFF14141A),
     );
 
-    // Brillo especular superior sutil
     final glossRect = Rect.fromLTWH(bodyRect.left + 6, bodyRect.top + 3, boxSize - 12, 8);
     canvas.drawRRect(
       RRect.fromRectAndRadius(glossRect, const Radius.circular(6)),
@@ -304,7 +430,6 @@ class MgMapMarkerPainter extends CustomPainter {
         ).createShader(glossRect),
     );
 
-    // Squircle interno con el color de la categoría (homogéneo con CategoryIcon)
     final innerRect = Rect.fromCenter(center: bodyRect.center, width: 30, height: 30);
     final innerRRect = RRect.fromRectAndRadius(innerRect, const Radius.circular(9.5));
     canvas.drawRRect(
@@ -321,7 +446,6 @@ class MgMapMarkerPainter extends CustomPainter {
 
     _paintIcon(canvas, spec.categoryIcon, bodyRect.center, 17, catColor);
 
-    // Micro-insignia POS cian (#22D3EE) en la esquina superior derecha
     final badgeCenter = Offset(bodyRect.right - 2, bodyRect.top + 2);
     canvas.drawCircle(badgeCenter, 6.5, Paint()..color = MgColors.bg);
     canvas.drawCircle(
@@ -337,7 +461,7 @@ class MgMapMarkerPainter extends CustomPainter {
 
   void _paintPill(Canvas canvas, Size size) {
     final cx = size.width / 2;
-    final anchor = Offset(cx, size.height - 3.6);
+    final anchor = Offset(cx, size.height - 4.0);
     final catColor = spec.categoryColor;
     final borderColor = spec.darkMap ? MgColors.acc : MgColors.card;
 
@@ -374,7 +498,6 @@ class MgMapMarkerPainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5),
     );
 
-    // Punta central debajo de la cápsula
     final beakTop = pillRect.bottom - 1.5;
     final beakTipY = anchor.dy - 2.2;
     final beakPath = Path()
@@ -426,7 +549,6 @@ class MgMapMarkerPainter extends CustomPainter {
       Paint()..color = const Color(0xFF14141A),
     );
 
-    // Squircle izquierdo de categoría (26×26)
     final iconBox = Rect.fromLTWH(pillRect.left + 6, pillRect.top + 6, 26, 26);
     canvas.drawRRect(
       RRect.fromRectAndRadius(iconBox, const Radius.circular(8.5)),
@@ -434,7 +556,6 @@ class MgMapMarkerPainter extends CustomPainter {
     );
     _paintIcon(canvas, spec.categoryIcon, iconBox.center, 15, catColor);
 
-    // Textos a la derecha (comercio + monto tabular)
     final textX = iconBox.right + 7.5;
     final titleTp = TextPainter(
       text: TextSpan(
@@ -475,28 +596,24 @@ class MgMapMarkerPainter extends CustomPainter {
 
   void _paintCrystal(Canvas canvas, Size size) {
     final cx = size.width / 2;
+    final topShift = spec.hasFloatingChip ? 32.0 : 0.0;
     final tipY = size.height - 4.0;
     final catColor = spec.categoryColor;
 
-    // Sombra de contacto en el suelo
-    if (spec.showGroundDot) {
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(cx, tipY + 0.5), width: 15, height: 5.5),
-        Paint()
-          ..color = Colors.black.withValues(alpha: 0.46)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
-      );
+    if (spec.hasFloatingChip) {
+      _paintFloatingChip(canvas, cx, 3.0);
     }
 
-    const r = 19.5;
-    final headCenter = Offset(cx, 6 + r);
+    _paintGroundAnchor(canvas, Offset(cx, tipY), catColor);
 
-    // Silueta de gota clásica continua desde la esfera superior hasta la punta inferior
+    const r = 19.5;
+    final headCenter = Offset(cx, 6.0 + topShift + r);
+
     final pinPath = Path()
-      ..moveTo(cx, tipY)
+      ..moveTo(cx, tipY - 2)
       ..cubicTo(
         cx - 6,
-        tipY - 9,
+        tipY - 10,
         cx - r,
         headCenter.dy + 9,
         cx - r,
@@ -511,13 +628,12 @@ class MgMapMarkerPainter extends CustomPainter {
         cx + r,
         headCenter.dy + 9,
         cx + 6,
-        tipY - 9,
+        tipY - 10,
         cx,
-        tipY,
+        tipY - 2,
       )
       ..close();
 
-    // Sombra proyectada de la gota
     canvas.drawPath(
       pinPath.shift(const Offset(0, 2.5)),
       Paint()
@@ -525,7 +641,7 @@ class MgMapMarkerPainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5),
     );
 
-    final bounds = Rect.fromLTWH(cx - r, 6, r * 2, tipY - 6);
+    final bounds = Rect.fromLTWH(cx - r, 6.0 + topShift, r * 2, tipY - (6.0 + topShift));
     canvas.drawPath(
       pinPath,
       Paint()
@@ -541,7 +657,6 @@ class MgMapMarkerPainter extends CustomPainter {
         ).createShader(bounds),
     );
 
-    // Contorno exterior de alto contraste
     canvas.drawPath(
       pinPath,
       Paint()
@@ -553,7 +668,6 @@ class MgMapMarkerPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
 
-    // Arco especular 3D cian estilo logo de MiGasto
     final specRect = Rect.fromCircle(center: headCenter, radius: r - 3.6);
     canvas.drawArc(
       specRect,
@@ -567,7 +681,6 @@ class MgMapMarkerPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // Medallón interior oscuro #15151B con el ícono de la categoría
     canvas.drawCircle(headCenter, 12.6, Paint()..color = MgColors.card);
     canvas.drawCircle(
       headCenter,
@@ -606,7 +719,8 @@ class MgMapMarkerPainter extends CustomPainter {
         o.title != spec.title ||
         o.amountText != spec.amountText ||
         o.darkMap != spec.darkMap ||
-        o.showGroundDot != spec.showGroundDot;
+        o.showGroundDot != spec.showGroundDot ||
+        o.showTopChip != spec.showTopChip;
   }
 }
 
@@ -648,6 +762,7 @@ class MgFloatingCenterPin extends StatelessWidget {
     this.category = Categoria.compras,
     this.amountText = 'Aquí pagué',
     this.darkMap = true,
+    this.showTopChip = true,
     this.isMoving = false,
   });
 
@@ -656,6 +771,7 @@ class MgFloatingCenterPin extends StatelessWidget {
   final Categoria category;
   final String amountText;
   final bool darkMap;
+  final bool showTopChip;
   final bool isMoving;
 
   @override
@@ -667,11 +783,11 @@ class MgFloatingCenterPin extends StatelessWidget {
       amountText: amountText,
       darkMap: darkMap,
       showGroundDot: false,
+      showTopChip: showTopChip,
     );
     final markerSize = spec.computeSize();
     final accent = spec.categoryColor;
 
-    // La punta del marcador quede exactamente sobre el centro (0,0) del Stack del mapa.
     return IgnorePointer(
       child: Center(
         child: SizedBox(
@@ -681,7 +797,6 @@ class MgFloatingCenterPin extends StatelessWidget {
             alignment: Alignment.center,
             clipBehavior: Clip.none,
             children: [
-              // Halo sutil de referencia alrededor de la coordenada central
               Container(
                 width: 68,
                 height: 68,
@@ -694,7 +809,6 @@ class MgFloatingCenterPin extends StatelessWidget {
                   ),
                 ),
               ),
-              // Sombra sobre el suelo que se contrae cuando el pin se eleva
               AnimatedScale(
                 scale: isMoving ? 0.62 : 1.0,
                 duration: const Duration(milliseconds: 220),
@@ -708,7 +822,6 @@ class MgFloatingCenterPin extends StatelessWidget {
                   ),
                 ),
               ),
-              // Punto exacto bajo la mira
               Container(
                 width: 8,
                 height: 8,
@@ -721,7 +834,6 @@ class MgFloatingCenterPin extends StatelessWidget {
                   ),
                 ),
               ),
-              // Cuerpo del marcador que se eleva al mover la cámara
               AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
@@ -751,17 +863,21 @@ abstract final class MgMapMarkerBitmap {
   static const double _pixelRatio = 3.0;
   static const Offset anchor = Offset(0.5, 0.94);
 
+  /// Calcula el ancla vertical exacta del punto de contacto para cualquier altura de lienzo.
+  static Offset anchorFor(MgMapMarkerSpec spec) {
+    final s = spec.computeSize();
+    return Offset(0.5, (s.height - 4.0) / s.height);
+  }
+
   static final Map<String, BitmapDescriptor> _cache = <String, BitmapDescriptor>{};
 
-  static String _cacheKey(MgMapMarkerSpec spec) =>
-      '${spec.style.key}|${spec.category?.name}|${spec.title}|${spec.amountText}|${spec.darkMap}';
+  static String cacheKey(MgMapMarkerSpec spec) =>
+      '${spec.style.key}|${spec.category?.name}|${spec.title}|${spec.amountText}|${spec.darkMap}|${spec.showTopChip}';
 
-  /// Devuelve el descriptor inmediatamente si ya está en caché.
-  static BitmapDescriptor? peek(MgMapMarkerSpec spec) => _cache[_cacheKey(spec)];
+  static BitmapDescriptor? peek(MgMapMarkerSpec spec) => _cache[cacheKey(spec)];
 
-  /// Rasteriza el marcador con nitidez Retina (3x) y lo guarda en caché.
   static Future<BitmapDescriptor> resolve(MgMapMarkerSpec spec) async {
-    final key = _cacheKey(spec);
+    final key = cacheKey(spec);
     final hit = _cache[key];
     if (hit != null) return hit;
 
