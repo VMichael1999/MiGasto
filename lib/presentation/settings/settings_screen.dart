@@ -35,6 +35,7 @@ import '../payments/scheduled_payments_providers.dart';
 import '../plan/plan_providers.dart';
 import '../permissions/reading_disclosure.dart';
 import 'widgets/connected_accounts_sheet.dart';
+import 'widgets/map_marker_style_sheet.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -435,6 +436,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   /// Grupo: Datos y seguridad (.grp)
   Widget _buildDataSecurityGroup(BuildContext context, double budget, bool lockOn) {
     final lastBackup = ref.watch(lastBackupProvider);
+    final markerStyle = ref.watch(mapMarkerStyleProvider);
     return _buildGroup(
       title: 'DATOS Y SEGURIDAD',
       children: [
@@ -442,6 +444,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           icon: Icons.map_outlined,
           title: 'Dónde gasto',
           onTap: () => context.push('/where'),
+        ),
+        _buildDivider(),
+        _buildRow(
+          icon: Icons.place_outlined,
+          title: 'Marcador del mapa',
+          tag: markerStyle.shortLabel,
+          onTap: () => MapMarkerStyleSheet.show(context),
         ),
         _buildDivider(),
         _buildRow(

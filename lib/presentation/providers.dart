@@ -23,6 +23,7 @@ import '../data/services/payment_reader.dart';
 import '../data/services/exchange_rate_service.dart';
 import '../domain/duplicate_rule.dart';
 import '../domain/setup_issues.dart';
+import '../core/widgets/mg_map_marker.dart';
 
 // 1. SharedPreferences Provider
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
@@ -1246,4 +1247,41 @@ class CaptureModeNotifier extends StateNotifier<bool> {
 
 final captureModeProvider = StateNotifierProvider<CaptureModeNotifier, bool>(
   (ref) => CaptureModeNotifier(ref.read(sharedPreferencesProvider), ref.read(permissionsCheckerProvider)),
+);
+
+/// Estilo de marcador elegido en Ajustes para todos los mapas de la app (`squircle`, `pill`, `crystal`).
+const keyMapMarkerStyle = 'migasto_map_marker_style';
+
+class MapMarkerStyleNotifier extends StateNotifier<MapMarkerStyle> {
+  MapMarkerStyleNotifier(this._prefs)
+      : super(MapMarkerStyle.fromKey(_prefs.getString(keyMapMarkerStyle)));
+  final SharedPreferences _prefs;
+
+  Future<void> set(MapMarkerStyle style) async {
+    await _prefs.setString(keyMapMarkerStyle, style.key);
+    state = style;
+  }
+}
+
+final mapMarkerStyleProvider =
+    StateNotifierProvider<MapMarkerStyleNotifier, MapMarkerStyle>(
+  (ref) => MapMarkerStyleNotifier(ref.read(sharedPreferencesProvider)),
+);
+
+/// Tema oscuro del mapa (activado por defecto para integrarse con la interfaz de MiGasto).
+const keyMapDarkTheme = 'migasto_map_dark_theme';
+
+class MapDarkThemeNotifier extends StateNotifier<bool> {
+  MapDarkThemeNotifier(this._prefs)
+      : super(_prefs.getBool(keyMapDarkTheme) ?? true);
+  final SharedPreferences _prefs;
+
+  Future<void> set(bool value) async {
+    await _prefs.setBool(keyMapDarkTheme, value);
+    state = value;
+  }
+}
+
+final mapDarkThemeProvider = StateNotifierProvider<MapDarkThemeNotifier, bool>(
+  (ref) => MapDarkThemeNotifier(ref.read(sharedPreferencesProvider)),
 );
