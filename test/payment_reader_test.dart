@@ -395,6 +395,29 @@ void main() {
     });
   });
 
+  group('compra con tarjeta del BBVA (monto con la moneda después)', () {
+    test('el aviso «Compra aceptada» del BBVA, como lo pasa el atajo', () {
+      final p = read('BBVA COMPRA ACEPTADA Tu compra fue realizada con éxito en TOTTUS EL AGUSTIN '
+          'por 8 PEN con tarjeta de débito *1234')!;
+      expect(p.amount, 8.0);
+      expect(p.currency, 'PEN');
+      expect(p.isIncome, isFalse);
+      expect(p.provider, 'tarjeta');
+      expect(p.peer, 'TOTTUS EL AGUSTIN');
+    });
+
+    test('«8.50 PEN» y «1,250.00 PEN» también son soles', () {
+      expect(read('Tu compra fue realizada con éxito en WONG por 8.50 PEN con tarjeta de crédito *1234')!.amount, 8.5);
+      expect(read('Tu compra fue realizada con éxito en FALABELLA por 1,250.00 PEN con tarjeta de débito *1234')!.amount,
+          1250.0);
+    });
+
+    test('un número que no va seguido de PEN no es el monto', () {
+      expect(read('Tu compra fue realizada con éxito en TAMBO 24 con tarjeta de débito *1234'), isNull);
+      expect(read('Yapeaste S/ 12 a Wong')!.amount, 12.0);
+    });
+  });
+
   group('avisos con monto que no son un pago hecho', () {
     const bcp = 'com.bcp.bank.bcp';
 

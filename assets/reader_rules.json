@@ -63,7 +63,8 @@
     {
       "id": "tarjeta",
       "keywords": [
-        "con tu tarjeta"
+        "con tu tarjeta",
+        "con tarjeta"
       ]
     },
     {
@@ -84,7 +85,8 @@
       ]
     }
   ],
-  "amount": "(?:s/\\.?|(?<![\\p{L}])pen)\\s*(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)",
+  "amount": "(?:(?:s/\\.?|(?<![\\p{L}])pen)\\s*|(?<![\\d.,])(?=(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)\\s*pen(?![\\p{L}])))(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)",
+  "_notaAmount": "Monto en soles: «S/ 8.00», «PEN 8.00» o, como el BBVA, «8 PEN» (la moneda después).",
   "usdAmount": "(?:us\\$|usd|(?<![\\p{L}/])\\$)\\s*(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)",
   "_notaUsdAmount": "Monto en dólares (US$ 20.00, USD 20, $26.19). Solo se usa si el texto no trae un monto en soles; el pago queda por confirmar y se convierte con el tipo de cambio del día.",
   "screenReceipt": "datos de la transacci[oó]n",
@@ -150,7 +152,8 @@
     "realizaste un yapeo",
     "acabas de yapear",
     "yapeo de servicio",
-    "\\btran\\s+s/"
+    "\\btran\\s+s/",
+    "compra fue realizada"
   ],
   "defaultTypeByProvider": {
     "googlePay": "gasto"
@@ -165,6 +168,9 @@
   ],
   "cleanPhrases": [
     "realizaste un consumo",
+    "compra aceptada",
+    "tu compra fue realizada con éxito en",
+    "tu compra fue realizada con exito en",
     "realizaste un consumo de",
     "te plinearon",
     "te han plineado",
