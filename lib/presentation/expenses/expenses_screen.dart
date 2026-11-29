@@ -15,6 +15,7 @@ import '../../shared/csv_export.dart';
 import '../../shared/format.dart';
 import '../../shared/labels.dart';
 import '../providers.dart';
+import 'day_total.dart';
 import 'expense_detail_dialog.dart';
 import '../../core/layout/adaptive.dart';
 import '../../core/layout/landscape_pane.dart';
@@ -331,47 +332,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                             final key = sortedKeys[index];
                             final dayList = grouped[key]!;
                             final dayDate = dayList.first.date;
-                            final dayTotal = dayList.fold<double>(
-                              0.0,
-                              (sum, m) =>
-                                  sum +
-                                  (m.esIngresoReal ? m.amount : (m.esGastoReal ? -m.amount : 0.0)),
-                            );
-
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                // Cabecera del día (.day)
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        _formatDayLabel(dayDate, now),
-                                        style: const TextStyle(
-                                          fontFamily: AppText.fontFamily,
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w500,
-                                          color: MgColors.ink2,
-                                        ),
-                                      ),
-                                      Text(
-                                        hidden
-                                            ? '•••'
-                                            : (dayTotal >= 0
-                                                ? '+${formatSoles(dayTotal)}'
-                                                : '−${formatSoles(dayTotal.abs())}'),
-                                        style: const TextStyle(
-                                          fontFamily: AppText.fontFamily,
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: MgColors.ink2,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                // Cabecera del día (.day): cuánto gastaste ese día.
+                                DayTotalHeader(
+                                  label: _formatDayLabel(dayDate, now),
+                                  date: dayDate,
+                                  movements: dayList,
                                 ),
 
                                 // Filas del día

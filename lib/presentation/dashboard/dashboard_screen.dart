@@ -15,6 +15,7 @@ import '../../shared/labels.dart';
 import '../../shared/widgets/profile_avatar_button.dart';
 import '../../domain/balance_projection.dart';
 import '../../domain/balance_summary.dart';
+import '../expenses/day_total.dart';
 import '../expenses/expense_detail_dialog.dart';
 import '../payments/scheduled_payments_providers.dart';
 import '../plan/plan_providers.dart';
@@ -1148,49 +1149,12 @@ class _MovementsGroupedList extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final key in sortedKeys) ...[
-          // Cabecera del día (.day)
-          Builder(
-            builder: (context) {
-              final dayList = grouped[key]!;
-              final dayDate = dayList.first.date;
-              final dayTotal = dayList.fold(
-                0.0,
-                (sum, m) => sum + (m.esIngresoReal ? m.amount : (m.esGastoReal ? -m.amount : 0.0)),
-              );
-
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(child: Text(
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      _formatDayLabel(dayDate, now),
-                      style: const TextStyle(
-                        fontFamily: AppText.fontFamily,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                        color: MgColors.ink2,
-                      ),
-                    )),
-                    Text(
-                      hidden
-                          ? '•••'
-                          : (dayTotal >= 0
-                              ? '+${formatSoles(dayTotal)}'
-                              : '−${formatSoles(dayTotal.abs())}'),
-                      style: const TextStyle(
-                        fontFamily: AppText.fontFamily,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: MgColors.ink2,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+          // Cabecera del día (.day): cuánto gastaste ese día.
+          DayTotalHeader(
+            label: _formatDayLabel(grouped[key]!.first.date, now),
+            date: grouped[key]!.first.date,
+            movements: grouped[key]!,
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
           ),
 
           // Filas del día
