@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/navigation/close_or_home.dart';
+import '../../data/services/location_service.dart';
 import '../../core/config/env.dart';
 import '../../core/theme/mg_colors.dart';
 import '../../core/theme/app_tokens.dart';
@@ -19,6 +21,7 @@ import '../providers.dart';
 import 'alias_dialog.dart';
 import 'movement_comparison_sheet.dart';
 import 'new_category_sheet.dart';
+import 'place_picker_screen.dart';
 import '../../shared/dispose_later.dart';
 import '../../shared/widgets/merchant_icon.dart';
 
@@ -754,7 +757,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Usa tu ubicación actual solo para este pago',
+                    'Empieza donde estás; mueve el mapa hasta donde pagaste',
                     style: TextStyle(
                       fontFamily: AppText.fontFamily,
                       fontSize: 11.5,
@@ -788,6 +791,26 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
 
     final location = result.location;
     if (location != null) {
+      // Con mapa, se elige el lugar: si lo agregas después, ya no estás donde pagaste.
+      if (Env.hasMapsKey && context.mounted) {
+        final start = LatLng(location.latitude, location.longitude);
+        final picked = await PlacePickerScreen.show(context, start: start, merchant: m.merchant);
+        if (picked == null || !mounted) return;
+        final moved = Geolocator.distanceBetween(
+              start.latitude, start.longitude, picked.latitude, picked.longitude) > 15;
+        await notifier.setLocation(
+          m.id,
+          moved
+              ? CapturedLocation(
+                  latitude: picked.latitude,
+                  longitude: picked.longitude,
+                  accuracy: null,
+                  place: await service.addressOf(picked.latitude, picked.longitude),
+                )
+              : location,
+        );
+        return;
+      }
       await notifier.setLocation(m.id, location);
       return;
     }
