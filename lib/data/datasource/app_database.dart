@@ -27,6 +27,8 @@ class Movimientos extends Table {
   TextColumn get moneda => text().nullable()();
   RealColumn get montoOriginal => real().nullable()();
   RealColumn get tipoCambio => real().nullable()();
+  // Versión 3: a quién se pagó (la persona o entidad del aviso), aparte del comercio.
+  TextColumn get pagadoA => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {uuid};
@@ -37,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,6 +50,15 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(movimientos, movimientos.moneda);
             await m.addColumn(movimientos, movimientos.montoOriginal);
             await m.addColumn(movimientos, movimientos.tipoCambio);
+          }
+          if (from < 3) {
+            await m.addColumn(movimientos, movimientos.pagadoA);
+            // En los pagos de billeteras y transferencias el «comercio» guardado era la persona
+            // o la entidad del aviso: pasa a «Pagado a» y el comercio queda igual, para editarlo.
+            await customStatement(
+              "UPDATE movimientos SET pagado_a = merchant "
+              "WHERE source_name IN ('yape', 'plin', 'lemon', 'transferencia')",
+            );
           }
         },
       );

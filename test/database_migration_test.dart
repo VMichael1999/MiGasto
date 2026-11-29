@@ -58,4 +58,45 @@ void main() {
     expect(nuevo.montoOriginal, 20);
     expect(nuevo.tipoCambio, 3.76);
   });
+
+  test('el esquema 2 pasa al 3: en Yape, Plin y transferencias «Pagado a» toma el nombre guardado', () async {
+    final executor = NativeDatabase.memory(setup: (raw) {
+      raw.execute('''
+        CREATE TABLE movimientos (
+          uuid TEXT NOT NULL PRIMARY KEY,
+          amount REAL NOT NULL,
+          merchant TEXT NOT NULL,
+          category_name TEXT NOT NULL,
+          source_name TEXT NOT NULL,
+          date INTEGER NOT NULL,
+          notes TEXT NOT NULL DEFAULT '',
+          tipo_name TEXT NOT NULL DEFAULT 'gasto',
+          estado_name TEXT NOT NULL DEFAULT 'pendiente',
+          canal_name TEXT NOT NULL DEFAULT 'manual',
+          tarjeta TEXT NULL,
+          latitud REAL NULL,
+          longitud REAL NULL,
+          precision REAL NULL,
+          lugar TEXT NULL,
+          texto_original TEXT NOT NULL DEFAULT '',
+          entre_mis_cuentas INTEGER NOT NULL DEFAULT 0,
+          moneda TEXT NULL,
+          monto_original REAL NULL,
+          tipo_cambio REAL NULL
+        );
+      ''');
+      raw.execute("INSERT INTO movimientos (uuid, amount, merchant, category_name, source_name, date) "
+          "VALUES ('y-1', 15, 'Ana Pérez', 'otros', 'yape', 1795500000)");
+      raw.execute("INSERT INTO movimientos (uuid, amount, merchant, category_name, source_name, date) "
+          "VALUES ('t-1', 8, 'TOTTUS', 'compras', 'tarjeta', 1795500000)");
+      raw.execute('PRAGMA user_version = 2');
+    });
+    final db = AppDatabase(executor);
+    addTearDown(db.close);
+
+    final rows = {for (final r in await db.allMovimientos()) r.uuid: r};
+    expect(rows['y-1']!.pagadoA, 'Ana Pérez');
+    expect(rows['y-1']!.merchant, 'Ana Pérez');
+    expect(rows['t-1']!.pagadoA, isNull);
+  });
 }

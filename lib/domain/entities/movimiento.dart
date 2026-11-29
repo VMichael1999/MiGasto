@@ -56,6 +56,16 @@ enum PaymentSource {
   otro,
 }
 
+extension PaymentSourcePersonas on PaymentSource {
+  /// Billeteras y transferencias: el aviso trae la persona o la entidad a la que se pagó
+  /// («Ana Pérez»), no el comercio. Ese nombre va a «Pagado a».
+  bool get pagaAPersonas =>
+      this == PaymentSource.yape ||
+      this == PaymentSource.plin ||
+      this == PaymentSource.lemon ||
+      this == PaymentSource.transferencia;
+}
+
 class Movimiento {
   final String id;
   final double amount;
@@ -102,6 +112,11 @@ class Movimiento {
   /// conoce (sin internet y sin un valor guardado): [amount] queda en 0 hasta tenerlo.
   final double? tipoCambio;
 
+  /// A quién se le pagó o de quién llegó, tal como lo dice el aviso (la persona o la entidad
+  /// de un Yape, un Plin o una transferencia: «Ana Pérez», «Vana»). [merchant] es el comercio,
+  /// que el usuario puede cambiar («Tottus»); este dato no se pierde. `null` si no aplica.
+  final String? pagadoA;
+
   Movimiento({
     required this.id,
     required this.amount,
@@ -124,6 +139,7 @@ class Movimiento {
     this.moneda,
     this.montoOriginal,
     this.tipoCambio,
+    this.pagadoA,
   });
 
   bool get isConfirmed => estado == EstadoMovimiento.confirmado;
@@ -166,6 +182,8 @@ class Movimiento {
     String? moneda,
     double? montoOriginal,
     double? tipoCambio,
+    String? pagadoA,
+    bool quitarPagadoA = false,
   }) {
     return Movimiento(
       id: id ?? this.id,
@@ -190,6 +208,7 @@ class Movimiento {
       moneda: moneda ?? this.moneda,
       montoOriginal: montoOriginal ?? this.montoOriginal,
       tipoCambio: tipoCambio ?? this.tipoCambio,
+      pagadoA: quitarPagadoA ? null : (pagadoA ?? this.pagadoA),
     );
   }
 

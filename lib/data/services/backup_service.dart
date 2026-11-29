@@ -236,6 +236,7 @@ class BackupService {
         'moneda': m.moneda,
         'montoOriginal': m.montoOriginal,
         'tipoCambio': m.tipoCambio,
+        'pagadoA': m.pagadoA,
       };
 
   static T _byName<T extends Enum>(List<T> values, Object? name, T fallback) {
@@ -267,5 +268,6 @@ class BackupService {
         moneda: j['moneda'] as String?,
         montoOriginal: (j['montoOriginal'] as num?)?.toDouble(),
         tipoCambio: (j['tipoCambio'] as num?)?.toDouble(),
+        pagadoA: j['pagadoA'] as String?,
       );
 }

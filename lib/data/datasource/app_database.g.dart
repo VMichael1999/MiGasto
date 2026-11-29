@@ -226,6 +226,17 @@ class $MovimientosTable extends Movimientos
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pagadoAMeta = const VerificationMeta(
+    'pagadoA',
+  );
+  @override
+  late final GeneratedColumn<String> pagadoA = GeneratedColumn<String>(
+    'pagado_a',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     uuid,
@@ -248,6 +259,7 @@ class $MovimientosTable extends Movimientos
     moneda,
     montoOriginal,
     tipoCambio,
+    pagadoA,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -405,6 +417,12 @@ class $MovimientosTable extends Movimientos
         tipoCambio.isAcceptableOrUnknown(data['tipo_cambio']!, _tipoCambioMeta),
       );
     }
+    if (data.containsKey('pagado_a')) {
+      context.handle(
+        _pagadoAMeta,
+        pagadoA.isAcceptableOrUnknown(data['pagado_a']!, _pagadoAMeta),
+      );
+    }
     return context;
   }
 
@@ -494,6 +512,10 @@ class $MovimientosTable extends Movimientos
         DriftSqlType.double,
         data['${effectivePrefix}tipo_cambio'],
       ),
+      pagadoA: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pagado_a'],
+      ),
     );
   }
 
@@ -524,6 +546,7 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
   final String? moneda;
   final double? montoOriginal;
   final double? tipoCambio;
+  final String? pagadoA;
   const MovimientoRow({
     required this.uuid,
     required this.amount,
@@ -545,6 +568,7 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
     this.moneda,
     this.montoOriginal,
     this.tipoCambio,
+    this.pagadoA,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -584,6 +608,9 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
     }
     if (!nullToAbsent || tipoCambio != null) {
       map['tipo_cambio'] = Variable<double>(tipoCambio);
+    }
+    if (!nullToAbsent || pagadoA != null) {
+      map['pagado_a'] = Variable<String>(pagadoA);
     }
     return map;
   }
@@ -626,6 +653,9 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
       tipoCambio: tipoCambio == null && nullToAbsent
           ? const Value.absent()
           : Value(tipoCambio),
+      pagadoA: pagadoA == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pagadoA),
     );
   }
 
@@ -655,6 +685,7 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
       moneda: serializer.fromJson<String?>(json['moneda']),
       montoOriginal: serializer.fromJson<double?>(json['montoOriginal']),
       tipoCambio: serializer.fromJson<double?>(json['tipoCambio']),
+      pagadoA: serializer.fromJson<String?>(json['pagadoA']),
     );
   }
   @override
@@ -681,6 +712,7 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
       'moneda': serializer.toJson<String?>(moneda),
       'montoOriginal': serializer.toJson<double?>(montoOriginal),
       'tipoCambio': serializer.toJson<double?>(tipoCambio),
+      'pagadoA': serializer.toJson<String?>(pagadoA),
     };
   }
 
@@ -705,6 +737,7 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
     Value<String?> moneda = const Value.absent(),
     Value<double?> montoOriginal = const Value.absent(),
     Value<double?> tipoCambio = const Value.absent(),
+    Value<String?> pagadoA = const Value.absent(),
   }) => MovimientoRow(
     uuid: uuid ?? this.uuid,
     amount: amount ?? this.amount,
@@ -728,6 +761,7 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
         ? montoOriginal.value
         : this.montoOriginal,
     tipoCambio: tipoCambio.present ? tipoCambio.value : this.tipoCambio,
+    pagadoA: pagadoA.present ? pagadoA.value : this.pagadoA,
   );
   MovimientoRow copyWithCompanion(MovimientosCompanion data) {
     return MovimientoRow(
@@ -765,6 +799,7 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
       tipoCambio: data.tipoCambio.present
           ? data.tipoCambio.value
           : this.tipoCambio,
+      pagadoA: data.pagadoA.present ? data.pagadoA.value : this.pagadoA,
     );
   }
 
@@ -790,13 +825,14 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
           ..write('entreMisCuentas: $entreMisCuentas, ')
           ..write('moneda: $moneda, ')
           ..write('montoOriginal: $montoOriginal, ')
-          ..write('tipoCambio: $tipoCambio')
+          ..write('tipoCambio: $tipoCambio, ')
+          ..write('pagadoA: $pagadoA')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     uuid,
     amount,
     merchant,
@@ -817,7 +853,8 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
     moneda,
     montoOriginal,
     tipoCambio,
-  );
+    pagadoA,
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -841,7 +878,8 @@ class MovimientoRow extends DataClass implements Insertable<MovimientoRow> {
           other.entreMisCuentas == this.entreMisCuentas &&
           other.moneda == this.moneda &&
           other.montoOriginal == this.montoOriginal &&
-          other.tipoCambio == this.tipoCambio);
+          other.tipoCambio == this.tipoCambio &&
+          other.pagadoA == this.pagadoA);
 }
 
 class MovimientosCompanion extends UpdateCompanion<MovimientoRow> {
@@ -865,6 +903,7 @@ class MovimientosCompanion extends UpdateCompanion<MovimientoRow> {
   final Value<String?> moneda;
   final Value<double?> montoOriginal;
   final Value<double?> tipoCambio;
+  final Value<String?> pagadoA;
   final Value<int> rowid;
   const MovimientosCompanion({
     this.uuid = const Value.absent(),
@@ -887,6 +926,7 @@ class MovimientosCompanion extends UpdateCompanion<MovimientoRow> {
     this.moneda = const Value.absent(),
     this.montoOriginal = const Value.absent(),
     this.tipoCambio = const Value.absent(),
+    this.pagadoA = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MovimientosCompanion.insert({
@@ -910,6 +950,7 @@ class MovimientosCompanion extends UpdateCompanion<MovimientoRow> {
     this.moneda = const Value.absent(),
     this.montoOriginal = const Value.absent(),
     this.tipoCambio = const Value.absent(),
+    this.pagadoA = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : uuid = Value(uuid),
        amount = Value(amount),
@@ -938,6 +979,7 @@ class MovimientosCompanion extends UpdateCompanion<MovimientoRow> {
     Expression<String>? moneda,
     Expression<double>? montoOriginal,
     Expression<double>? tipoCambio,
+    Expression<String>? pagadoA,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -961,6 +1003,7 @@ class MovimientosCompanion extends UpdateCompanion<MovimientoRow> {
       if (moneda != null) 'moneda': moneda,
       if (montoOriginal != null) 'monto_original': montoOriginal,
       if (tipoCambio != null) 'tipo_cambio': tipoCambio,
+      if (pagadoA != null) 'pagado_a': pagadoA,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -986,6 +1029,7 @@ class MovimientosCompanion extends UpdateCompanion<MovimientoRow> {
     Value<String?>? moneda,
     Value<double?>? montoOriginal,
     Value<double?>? tipoCambio,
+    Value<String?>? pagadoA,
     Value<int>? rowid,
   }) {
     return MovimientosCompanion(
@@ -1009,6 +1053,7 @@ class MovimientosCompanion extends UpdateCompanion<MovimientoRow> {
       moneda: moneda ?? this.moneda,
       montoOriginal: montoOriginal ?? this.montoOriginal,
       tipoCambio: tipoCambio ?? this.tipoCambio,
+      pagadoA: pagadoA ?? this.pagadoA,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1076,6 +1121,9 @@ class MovimientosCompanion extends UpdateCompanion<MovimientoRow> {
     if (tipoCambio.present) {
       map['tipo_cambio'] = Variable<double>(tipoCambio.value);
     }
+    if (pagadoA.present) {
+      map['pagado_a'] = Variable<String>(pagadoA.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1105,6 +1153,7 @@ class MovimientosCompanion extends UpdateCompanion<MovimientoRow> {
           ..write('moneda: $moneda, ')
           ..write('montoOriginal: $montoOriginal, ')
           ..write('tipoCambio: $tipoCambio, ')
+          ..write('pagadoA: $pagadoA, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1144,6 +1193,7 @@ typedef $$MovimientosTableCreateCompanionBuilder =
       Value<String?> moneda,
       Value<double?> montoOriginal,
       Value<double?> tipoCambio,
+      Value<String?> pagadoA,
       Value<int> rowid,
     });
 typedef $$MovimientosTableUpdateCompanionBuilder =
@@ -1168,6 +1218,7 @@ typedef $$MovimientosTableUpdateCompanionBuilder =
       Value<String?> moneda,
       Value<double?> montoOriginal,
       Value<double?> tipoCambio,
+      Value<String?> pagadoA,
       Value<int> rowid,
     });
 
@@ -1277,6 +1328,11 @@ class $$MovimientosTableFilterComposer
 
   ColumnFilters<double> get tipoCambio => $composableBuilder(
     column: $table.tipoCambio,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pagadoA => $composableBuilder(
+    column: $table.pagadoA,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1389,6 +1445,11 @@ class $$MovimientosTableOrderingComposer
     column: $table.tipoCambio,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get pagadoA => $composableBuilder(
+    column: $table.pagadoA,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MovimientosTableAnnotationComposer
@@ -1473,6 +1534,9 @@ class $$MovimientosTableAnnotationComposer
     column: $table.tipoCambio,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get pagadoA =>
+      $composableBuilder(column: $table.pagadoA, builder: (column) => column);
 }
 
 class $$MovimientosTableTableManager
@@ -1526,6 +1590,7 @@ class $$MovimientosTableTableManager
                 Value<String?> moneda = const Value.absent(),
                 Value<double?> montoOriginal = const Value.absent(),
                 Value<double?> tipoCambio = const Value.absent(),
+                Value<String?> pagadoA = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MovimientosCompanion(
                 uuid: uuid,
@@ -1548,6 +1613,7 @@ class $$MovimientosTableTableManager
                 moneda: moneda,
                 montoOriginal: montoOriginal,
                 tipoCambio: tipoCambio,
+                pagadoA: pagadoA,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1572,6 +1638,7 @@ class $$MovimientosTableTableManager
                 Value<String?> moneda = const Value.absent(),
                 Value<double?> montoOriginal = const Value.absent(),
                 Value<double?> tipoCambio = const Value.absent(),
+                Value<String?> pagadoA = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MovimientosCompanion.insert(
                 uuid: uuid,
@@ -1594,6 +1661,7 @@ class $$MovimientosTableTableManager
                 moneda: moneda,
                 montoOriginal: montoOriginal,
                 tipoCambio: tipoCambio,
+                pagadoA: pagadoA,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -46,6 +46,7 @@ void main() {
             moneda: 'USD',
             montoOriginal: 0.8,
             tipoCambio: 3.75,
+            pagadoA: 'Ana Pérez',
           ),
         ],
       );
@@ -82,6 +83,8 @@ void main() {
     expect(b.moneda, 'USD');
     expect(b.montoOriginal, 0.8);
     expect(b.tipoCambio, 3.75);
+    expect(b.pagadoA, 'Ana Pérez');
+    expect(a.pagadoA, isNull);
     expect(a.entreMisCuentas, isFalse);
     expect(a.moneda, isNull);
   });

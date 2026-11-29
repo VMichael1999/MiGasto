@@ -219,6 +219,7 @@ class DatabaseManager implements LocalDatabase {
           moneda: map['moneda'] as String?,
           montoOriginal: (map['montoOriginal'] as num?)?.toDouble(),
           tipoCambio: (map['tipoCambio'] as num?)?.toDouble(),
+          pagadoA: map['pagadoA'] as String?,
         );
       }).toList();
     } catch (e) {
@@ -267,6 +268,7 @@ class DatabaseManager implements LocalDatabase {
       'moneda': e.moneda,
       'montoOriginal': e.montoOriginal,
       'tipoCambio': e.tipoCambio,
+      'pagadoA': e.pagadoA,
     }).toList();
     await _prefs.setString(_keyFallbackExpenses, jsonEncode(jsonList));
   }
@@ -294,6 +296,7 @@ class DatabaseManager implements LocalDatabase {
         moneda: Value(e.moneda),
         montoOriginal: Value(e.montoOriginal),
         tipoCambio: Value(e.tipoCambio),
+        pagadoA: Value(e.pagadoA),
       );
 
   Movimiento _fromRow(MovimientoRow r) {
@@ -320,6 +323,7 @@ class DatabaseManager implements LocalDatabase {
       moneda: r.moneda,
       montoOriginal: r.montoOriginal,
       tipoCambio: r.tipoCambio,
+      pagadoA: r.pagadoA,
     );
   }
 }
