@@ -116,20 +116,38 @@ struct RegistrarPagoWalletIntent: AppIntent {
             rawText: "Apple Pay: \(original)",
             now: Date()
         )
-        if let coordinate = ubicacion?.location?.coordinate, CLLocationCoordinate2DIsValid(coordinate) {
-            item["latitude"] = coordinate.latitude
-            item["longitude"] = coordinate.longitude
-            if let accuracy = ubicacion?.location?.horizontalAccuracy, accuracy >= 0 { item["accuracy"] = accuracy }
-            // Dirección legible, la que Atajos ya resolvió (calle y zona).
-            let street = [ubicacion?.thoroughfare, ubicacion?.subThoroughfare]
-                .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
-            let zone = ubicacion?.subLocality ?? ubicacion?.locality
-            let place = [street, zone ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
-            if !place.isEmpty { item["place"] = place }
-        }
+        PaymentPlace.add(ubicacion, to: &item)
         SharedQueue.enqueue(item)
         await AvisoReader.notify(title: WalletPayment.title(for: item), body: WalletPayment.body(for: item))
         return .result()
+    }
+}
+
+/// Dónde se pagó: la ubicación que Atajos toma en el momento del pago («Obtener ubicación
+/// actual»). MiGasto solo tiene permiso de ubicación mientras se usa y al pagar está cerrada, así
+/// que la toma Atajos, que tiene su propio permiso.
+enum PaymentPlace {
+    /// Solo en los gastos: un ingreso llega donde estés, no donde se hizo.
+    static func add(_ placemark: CLPlacemark?, to item: inout [String: Any]) {
+        guard let placemark, let location = placemark.location else { return }
+        // Dirección legible, la que Atajos ya resolvió (calle y zona).
+        let street = [placemark.thoroughfare, placemark.subThoroughfare]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+        add(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+            accuracy: location.horizontalAccuracy, street: street,
+            zone: placemark.subLocality ?? placemark.locality, to: &item)
+    }
+
+    static func add(latitude: Double, longitude: Double, accuracy: Double, street: String, zone: String?,
+                    to item: inout [String: Any]) {
+        guard item["type"] as? String != "ingreso",
+              CLLocationCoordinate2DIsValid(CLLocationCoordinate2D(latitude: latitude, longitude: longitude)),
+              latitude != 0 || longitude != 0 else { return }
+        item["latitude"] = latitude
+        item["longitude"] = longitude
+        if accuracy >= 0 { item["accuracy"] = accuracy }
+        let place = [street, zone ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
+        if !place.isEmpty { item["place"] = place }
     }
 }
 

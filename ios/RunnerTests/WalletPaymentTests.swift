@@ -76,4 +76,27 @@ final class WalletPaymentTests: XCTestCase {
         XCTAssertEqual(i["provider"] as? String, "tarjeta")
         XCTAssertEqual(AvisoReader.body(for: i), "S/ 8.00 · TOTTUS EL AGUSTIN · Tarjeta")
     }
+
+    func testLaUbicacionDelPagoSeGuardaEnLosGastos() {
+        var gasto: [String: Any] = ["type": "gasto"]
+        PaymentPlace.add(latitude: -12.04, longitude: -76.99, accuracy: 12, street: "Av. Riva Agüero 100",
+                         zone: "El Agustino", to: &gasto)
+        XCTAssertEqual(gasto["latitude"] as? Double, -12.04)
+        XCTAssertEqual(gasto["longitude"] as? Double, -76.99)
+        XCTAssertEqual(gasto["accuracy"] as? Double, 12)
+        XCTAssertEqual(gasto["place"] as? String, "Av. Riva Agüero 100, El Agustino")
+    }
+
+    func testUnIngresoNoGuardaUbicacion() {
+        var ingreso: [String: Any] = ["type": "ingreso"]
+        PaymentPlace.add(latitude: -12.04, longitude: -76.99, accuracy: 12, street: "", zone: nil, to: &ingreso)
+        XCTAssertNil(ingreso["latitude"])
+    }
+
+    func testSinCoordenadasValidasNoSeGuardaNada() {
+        var gasto: [String: Any] = ["type": "gasto"]
+        PaymentPlace.add(latitude: 0, longitude: 0, accuracy: -1, street: "", zone: nil, to: &gasto)
+        XCTAssertNil(gasto["latitude"])
+        XCTAssertNil(gasto["place"])
+    }
 }

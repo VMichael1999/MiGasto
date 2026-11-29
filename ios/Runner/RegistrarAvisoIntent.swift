@@ -1,4 +1,5 @@
 import AppIntents
+import CoreLocation
 import Foundation
 import UserNotifications
 
@@ -35,21 +36,26 @@ struct RegistrarAvisoIntent: AppIntent {
     )
     var avisarSiNoEsPago: Bool
 
+    @Parameter(title: "Ubicación", description: "Opcional: la acción «Obtener ubicación actual», para guardar dónde pagaste (solo en los gastos)")
+    var ubicacion: CLPlacemark?
+
     static var parameterSummary: some ParameterSummary {
         Summary("Registrar aviso de pago \(\.$texto)") {
             \.$avisarSiNoEsPago
+            \.$ubicacion
         }
     }
 
     func perform() async throws -> some IntentResult {
         guard let reader = AvisoReader.shared,
-              let item = AvisoReader.item(from: texto, reader: reader, now: Date()) else {
+              var item = AvisoReader.item(from: texto, reader: reader, now: Date()) else {
             if avisarSiNoEsPago {
                 await AvisoReader.notify(title: "No encontré un pago",
                                          body: "Ábrelo en la constancia, donde se vean el monto y a quién.")
             }
             return .result()
         }
+        PaymentPlace.add(ubicacion, to: &item)
         SharedQueue.enqueue(item)
         await AvisoReader.notify(title: AvisoReader.title(for: item), body: AvisoReader.body(for: item))
         return .result()
