@@ -265,6 +265,15 @@ flutter build ios --release --no-codesign
 
 Para instalarla en un iPhone físico se firma desde Xcode con tu equipo (`ios/Runner.xcworkspace`, *Signing & Capabilities*). Con una cuenta gratuita de Apple se puede, pero cada parte que usa el grupo de app (`group.com.migasto.co`: la app, la extensión de compartir y los widgets) necesita que en Xcode se marque ese grupo en su *target* para que Apple lo agregue a su perfil, y la instalación vence a los 7 días. «Iniciar sesión con Apple» y publicar en la App Store requieren una cuenta de Apple Developer de pago.
 
+**Renovación automática (cuenta gratuita).** `tool/renovar_iphone.sh` renueva la firma antes de que venza: si faltan 2 días o menos, aparta los permisos guardados en la Mac (`~/Library/Developer/Xcode/UserData/Provisioning Profiles`) para que Xcode pida unos nuevos de 7 días, compila en release desde `main` e instala encima por cable o por la misma red Wi-Fi (los datos se mantienen). No hace nada si el proyecto está en otra rama o con cambios sin guardar, y avisa en la Mac si no encontró el iPhone.
+
+```bash
+MIGASTO_IPHONE=<id del iPhone> MIGASTO_TEAM=<equipo> tool/renovar_iphone.sh --instalar   # tarea diaria a las 20:00
+tool/renovar_iphone.sh --quitar                                                         # la quita
+```
+
+El id sale de `xcrun devicectl list devices` y el equipo, de *Signing & Capabilities* en Xcode. macOS no deja que una tarea de launchd lea `~/Documents`, así que la tarea abre una mini app («MiGasto Renovar», en `~/Library/Application Support/MiGasto/renovacion/`) que corre el script; la primera vez macOS puede preguntar si esa app puede acceder a Documentos. El registro queda en `renovacion.log` en esa misma carpeta.
+
 ---
 
 ## 🧪 Pruebas y Calidad de Código
