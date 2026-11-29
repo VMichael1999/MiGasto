@@ -23,10 +23,11 @@ class MapMarkerStyleSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(mapMarkerStyleProvider);
     final darkMap = ref.watch(mapDarkThemeProvider);
+    final showChip = ref.watch(mapMarkerChipProvider);
 
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.78,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.82,
       ),
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
@@ -58,6 +59,7 @@ class MapMarkerStyleSheet extends ConsumerWidget {
             _LiveMapPreviewBanner(
               style: selected,
               darkMap: darkMap,
+              showTopChip: showChip,
             ),
             const SizedBox(height: 14),
 
@@ -74,6 +76,73 @@ class MapMarkerStyleSheet extends ConsumerWidget {
             ],
 
             const SizedBox(height: 4),
+            // Interruptor del chip flotante superior (aplica en A y C)
+            Material(
+              color: MgColors.bg.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () =>
+                    ref.read(mapMarkerChipProvider.notifier).set(!showChip),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: MgColors.line),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: MgColors.accSoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.label_outline_rounded,
+                          size: 18,
+                          color: MgColors.acc2,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Chip superior con monto',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: MgColors.ink,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Muestra arriba del pin el nombre del comercio y el gasto en A y C.',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: MgColors.ink2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch(
+                        value: showChip,
+                        onChanged: (v) =>
+                            ref.read(mapMarkerChipProvider.notifier).set(v),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
             // Interruptor del tema oscuro del mapa
             Material(
               color: MgColors.bg.withValues(alpha: 0.55),
@@ -169,6 +238,7 @@ class _MarkerOptionTile extends StatelessWidget {
       amountText: '-S/ 24.90',
       darkMap: darkMap,
       showGroundDot: false,
+      showTopChip: false,
     );
 
     return Material(
@@ -287,25 +357,28 @@ class _LiveMapPreviewBanner extends StatelessWidget {
   const _LiveMapPreviewBanner({
     required this.style,
     required this.darkMap,
+    required this.showTopChip,
   });
 
   final MapMarkerStyle style;
   final bool darkMap;
+  final bool showTopChip;
 
   @override
   Widget build(BuildContext context) {
     final spec = MgMapMarkerSpec(
       style: style,
       category: Categoria.alimentacion,
-      title: 'Tambo+ POS',
+      title: 'Tambo+ Riva Agüero',
       amountText: '-S/ 24.90',
       darkMap: darkMap,
+      showTopChip: showTopChip,
     );
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: Container(
-        height: 124,
+        height: 152,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: MgColors.line),
@@ -320,7 +393,7 @@ class _LiveMapPreviewBanner extends StatelessWidget {
             ),
             // Halo de precisión GPS
             Positioned(
-              bottom: 14,
+              bottom: 10,
               child: Container(
                 width: 64,
                 height: 24,
@@ -336,7 +409,7 @@ class _LiveMapPreviewBanner extends StatelessWidget {
               ),
             ),
             Positioned(
-              bottom: 22,
+              bottom: 18,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
                 switchInCurve: Curves.easeOutCubic,
@@ -345,7 +418,7 @@ class _LiveMapPreviewBanner extends StatelessWidget {
                   child: FadeTransition(opacity: anim, child: child),
                 ),
                 child: MgMapMarkerWidget(
-                  key: ValueKey('${style.key}_$darkMap'),
+                  key: ValueKey('${style.key}_${darkMap}_$showTopChip'),
                   spec: spec,
                 ),
               ),

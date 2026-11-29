@@ -1285,3 +1285,21 @@ class MapDarkThemeNotifier extends StateNotifier<bool> {
 final mapDarkThemeProvider = StateNotifierProvider<MapDarkThemeNotifier, bool>(
   (ref) => MapDarkThemeNotifier(ref.read(sharedPreferencesProvider)),
 );
+
+/// Muestra el chip flotante superior `[ Comercio  -S/ monto ]` sobre los marcadores A y C.
+const keyMapMarkerChip = 'migasto_map_marker_chip';
+
+class MapMarkerChipNotifier extends StateNotifier<bool> {
+  MapMarkerChipNotifier(this._prefs)
+      : super(_prefs.getBool(keyMapMarkerChip) ?? true);
+  final SharedPreferences _prefs;
+
+  Future<void> set(bool value) async {
+    await _prefs.setBool(keyMapMarkerChip, value);
+    state = value;
+  }
+}
+
+final mapMarkerChipProvider = StateNotifierProvider<MapMarkerChipNotifier, bool>(
+  (ref) => MapMarkerChipNotifier(ref.read(sharedPreferencesProvider)),
+);

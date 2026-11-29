@@ -27,6 +27,11 @@ void main() {
 
     expect(container.read(mapMarkerStyleProvider), MapMarkerStyle.squircle);
     expect(container.read(mapDarkThemeProvider), isTrue);
+    expect(container.read(mapMarkerChipProvider), isTrue);
+
+    await container.read(mapMarkerChipProvider.notifier).set(false);
+    expect(container.read(mapMarkerChipProvider), isFalse);
+    expect(prefs.getBool(keyMapMarkerChip), isFalse);
 
     await container.read(mapMarkerStyleProvider.notifier).set(MapMarkerStyle.pill);
     expect(container.read(mapMarkerStyleProvider), MapMarkerStyle.pill);
@@ -90,9 +95,10 @@ void main() {
     await tester.tap(find.text('Marcador del mapa'));
     await tester.pumpAndSettle();
 
-    // Se muestran las tres variantes A, B y C
+    // Se muestran las tres variantes A, B y C y el interruptor del chip superior
     expect(find.text('Cápsula S/'), findsOneWidget);
     expect(find.text('Pin Cristal 3D'), findsOneWidget);
+    expect(find.text('Chip superior con monto'), findsOneWidget);
 
     // Seleccionar Opción B · Cápsula S/
     await tester.tap(find.text('Cápsula S/'));
