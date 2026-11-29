@@ -71,6 +71,30 @@ object NativeQueue {
             // commit(): se escribe antes de seguir, por si el proceso termina.
             prefs.edit().putString(KEY_QUEUE, array.toString()).commit()
         }
+        // «Guardar dónde pagaste»: la ubicación llega aparte, en unos segundos.
+        if (ref != null) PaymentLocation.capture(context, ref, type, at)
+    }
+
+    /** Dónde se hizo el gasto [ref]: Flutter la agrega al movimiento. */
+    fun enqueueLocation(context: Context, ref: String, latitude: Double, longitude: Double, accuracy: Double?) {
+        val item = JSONObject().apply {
+            put("action", "location")
+            put("id", ref)
+            put("latitude", latitude)
+            put("longitude", longitude)
+            if (accuracy != null) put("accuracy", accuracy)
+            put("at", System.currentTimeMillis())
+        }
+        synchronized(lock) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val array = try {
+                JSONArray(prefs.getString(KEY_QUEUE, "[]") ?: "[]")
+            } catch (e: Exception) {
+                JSONArray()
+            }
+            array.put(item)
+            prefs.edit().putString(KEY_QUEUE, array.toString()).commit()
+        }
     }
 
     /** Pide a Flutter confirmar ("confirm") o descartar ("discard") el movimiento pendiente [ref]. */

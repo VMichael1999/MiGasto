@@ -9,6 +9,53 @@ import android.net.Uri
 
 class MainActivity : FlutterFragmentActivity() {
     private val CHANNEL = "com.example.mi_gasto/accessibility"
+    private val REQUEST_LOCATION = 1002
+    private val REQUEST_BACKGROUND_LOCATION = 1003
+
+    /**
+     * «Guardar dónde pagaste»: primero la ubicación mientras se usa y después «Permitir todo el
+     * tiempo» (desde Android 11 eso abre los ajustes de ubicación de la app). Si ya se pidió y se
+     * negó, Android no vuelve a preguntar: se abren los ajustes de la app.
+     */
+    private fun requestBackgroundLocation() {
+        fun granted(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(this, p) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        val prefs = getSharedPreferences("migasto_native_state", MODE_PRIVATE)
+        val foreground = granted(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        when {
+            !foreground && !prefs.getBoolean("asked_location", false) -> {
+                prefs.edit().putBoolean("asked_location", true).apply()
+                androidx.core.app.ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION),
+                    REQUEST_LOCATION,
+                )
+            }
+            foreground && !PaymentLocation.hasBackgroundPermission(this) &&
+                !prefs.getBoolean("asked_background_location", false) -> askBackgroundLocation()
+            else -> DeviceTweaks.openAppDetails(this)
+        }
+    }
+
+    private fun askBackgroundLocation() {
+        getSharedPreferences("migasto_native_state", MODE_PRIVATE).edit()
+            .putBoolean("asked_background_location", true).apply()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            androidx.core.app.ActivityCompat.requestPermissions(
+                this, arrayOf(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION), REQUEST_BACKGROUND_LOCATION,
+            )
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // Concedida la ubicación mientras se usa, se sigue con «todo el tiempo».
+        if (requestCode == REQUEST_LOCATION && grantResults.any { it == android.content.pm.PackageManager.PERMISSION_GRANTED } &&
+            !PaymentLocation.hasBackgroundPermission(this)
+        ) {
+            askBackgroundLocation()
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -54,6 +101,11 @@ class MainActivity : FlutterFragmentActivity() {
                                 .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
                         )
                     }
+                    result.success(true)
+                }
+                "isBackgroundLocationGranted" -> result.success(PaymentLocation.hasBackgroundPermission(this))
+                "requestBackgroundLocation" -> {
+                    requestBackgroundLocation()
                     result.success(true)
                 }
                 "isBatteryUnrestricted" -> {
