@@ -105,8 +105,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         final name = m.merchant.toLowerCase();
         final alias = displayName(m.merchant, aliases).toLowerCase();
         final note = m.notes.toLowerCase();
+        final payee = (m.pagadoA ?? '').toLowerCase();
         final amt = m.amount.toStringAsFixed(2);
         if (!name.contains(q) &&
+            !payee.contains(q) &&
             !alias.contains(q) &&
             !catName.contains(q) &&
             !note.contains(q) &&

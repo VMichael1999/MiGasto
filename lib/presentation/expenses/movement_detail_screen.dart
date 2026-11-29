@@ -329,6 +329,15 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
                             label: m.esIngreso ? 'Recibido por' : 'Pagado con',
                             value: [sourceLabel(m.source), if (m.tarjeta != null) m.tarjeta!].join(' · '),
                           ),
+                          // A quién se pagó, si el comercio ya es otro («Tottus», pagado a «Ana Pérez»).
+                          if (!m.esIngreso &&
+                              m.pagadoA != null &&
+                              m.pagadoA!.trim().toLowerCase() != m.merchant.trim().toLowerCase())
+                            _buildKvRow(
+                              icon: Icons.person_outline_rounded,
+                              label: 'Pagado a',
+                              value: m.pagadoA!,
+                            ),
                           if (m.esEnOtraMoneda)
                             _buildKvRow(
                               icon: Icons.currency_exchange_rounded,
@@ -940,22 +949,70 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
     );
   }
 
+  /// «Editar»: monto, comercio, a quién se pagó (Yape, Plin, transferencia), fecha y hora, con
+  /// qué se pagó y nota. En un yape el aviso trae a la persona («Ana Pérez»): queda en «Pagado
+  /// a» y el comercio («Tottus») se escribe aparte.
   void _edit(BuildContext context, Movimiento m) {
     final merchant = TextEditingController(text: m.merchant);
     final amount = TextEditingController(text: m.amount.toStringAsFixed(2));
     final notes = TextEditingController(
         text: m.notes == 'Registro manual' ? '' : m.notes);
+    final pagadoA = TextEditingController(
+        text: m.pagadoA ?? (m.source.pagaAPersonas ? m.merchant : ''));
+    var date = m.date;
+    var source = m.source;
+    String? error;
+
+    Future<void> pickDate(StateSetter setSheet, BuildContext sheetContext) async {
+      final day = await showDatePicker(
+        context: sheetContext,
+        initialDate: date,
+        firstDate: DateTime(2000),
+        lastDate: DateTime.now().add(const Duration(days: 1)),
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.dark(
+            primary: MgColors.acc,
+            onPrimary: Colors.white,
+            surface: MgColors.card,
+            onSurface: MgColors.ink,
+          ),
+        ),
+        child: child!,
+      ),
+      );
+      if (day == null || !sheetContext.mounted) return;
+      final time = await showTimePicker(
+        context: sheetContext,
+        initialTime: TimeOfDay.fromDateTime(date),
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.dark(
+            primary: MgColors.acc,
+            onPrimary: Colors.white,
+            surface: MgColors.card,
+            onSurface: MgColors.ink,
+          ),
+        ),
+        child: child!,
+      ),
+      );
+      final t = time ?? TimeOfDay.fromDateTime(date);
+      setSheet(() => date = DateTime(day.year, day.month, day.day, t.hour, t.minute));
+    }
 
     showAdaptiveSheet(
       context: context,
       useRootNavigator: true,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (context) => MgSheet(
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheet) => MgSheet(
         child: Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom,
           ),
+          child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -980,12 +1037,71 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
               MgField(
                 controller: merchant,
                 labelText: m.esIngreso ? 'De quién' : 'Comercio',
+                hintText: m.esIngreso ? 'Ej.: Ana Pérez, sueldo' : 'Ej.: Tottus, Uber, Netflix',
               ),
-              const SizedBox(height: 10),
+              // Solo donde el aviso trae a una persona (Yape, Plin, Lemon, transferencia) o si ya
+              // hay un nombre guardado: en una compra con tarjeta el comercio basta.
+              if (!m.esIngreso && (source.pagaAPersonas || pagadoA.text.trim().isNotEmpty)) ...[
+                const SizedBox(height: 10),
+                MgField(
+                  controller: pagadoA,
+                  labelText: 'Pagado a (persona o entidad)',
+                  hintText: 'Ej.: Ana Pérez, Vana',
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(4, 6, 4, 0),
+                  child: Text(
+                    'En un Yape o un Plin es el nombre que trae el aviso. El comercio es dónde compraste.',
+                    style: TextStyle(fontFamily: AppText.fontFamily, fontSize: 11.5, color: MgColors.ink2),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              _EditPickerRow(
+                icon: Icons.calendar_today_outlined,
+                label: 'Fecha y hora',
+                value: _formatEditDate(date),
+                onTap: () => pickDate(setSheet, context),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                m.esIngreso ? 'Recibido por' : 'Pagado con',
+                style: const TextStyle(fontFamily: AppText.fontFamily, fontSize: 12, color: MgColors.ink2),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final s in _editableSources(m.source))
+                    ChoiceChip(
+                      // «Otro» (no «Manual»): aquí es con qué pagaste, no cómo se registró.
+                      label: Text(s == PaymentSource.otro ? 'Otro' : sourceLabel(s)),
+                      selected: s == source,
+                      onSelected: (_) => setSheet(() => source = s),
+                      selectedColor: MgColors.accSoft,
+                      backgroundColor: MgColors.soft,
+                      side: BorderSide(color: s == source ? MgColors.accLine : MgColors.line),
+                      labelStyle: TextStyle(
+                        fontFamily: AppText.fontFamily,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: s == source ? MgColors.acc2 : MgColors.ink,
+                      ),
+                      showCheckmark: false,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
               MgField(
                 controller: notes,
                 labelText: 'Nota (opcional)',
               ),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(error!, style: const TextStyle(fontFamily: AppText.fontFamily, fontSize: 12.5, color: MgColors.down)),
+                ),
               const SizedBox(height: 16),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -998,11 +1114,23 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
                 ),
                 onPressed: () {
                   final value = double.tryParse(amount.text.replaceAll(',', '.'));
-                  if (value == null || value <= 0 || merchant.text.trim().isEmpty) return;
+                  if (value == null || value <= 0) {
+                    setSheet(() => error = 'Escribe un monto mayor que cero.');
+                    return;
+                  }
+                  if (merchant.text.trim().isEmpty) {
+                    setSheet(() => error = m.esIngreso ? 'Escribe de quién es.' : 'Escribe el comercio.');
+                    return;
+                  }
+                  final payee = pagadoA.text.trim();
                   ref.read(expensesStateProvider.notifier).updateExpense(m.copyWith(
                         amount: value,
                         merchant: merchant.text.trim(),
                         notes: notes.text.trim(),
+                        date: date,
+                        source: source,
+                        pagadoA: m.esIngreso || payee.isEmpty ? null : payee,
+                        quitarPagadoA: !m.esIngreso && payee.isEmpty,
                       ));
                   Navigator.pop(context);
                 },
@@ -1010,9 +1138,33 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
               ),
             ],
           ),
+          ),
+        ),
         ),
       ),
-    ).whenComplete(() => disposeControllersLater([merchant, amount, notes]));
+    ).whenComplete(() => disposeControllersLater([merchant, amount, notes, pagadoA]));
+  }
+
+  /// «Domingo 29 de noviembre, 12:21».
+  static String _formatEditDate(DateTime d) {
+    final s = DateFormat("EEEE d 'de' MMMM, HH:mm", 'es').format(d);
+    return '${s[0].toUpperCase()}${s.substring(1)}';
+  }
+
+  /// Con qué se pudo pagar: las billeteras, la tarjeta, el efectivo y la transferencia. La fuente
+  /// actual siempre aparece, aunque sea una que no se elige a mano.
+  static List<PaymentSource> _editableSources(PaymentSource current) {
+    const base = [
+      PaymentSource.yape,
+      PaymentSource.plin,
+      PaymentSource.lemon,
+      PaymentSource.tarjeta,
+      PaymentSource.googlePay,
+      PaymentSource.transferencia,
+      PaymentSource.efectivo,
+      PaymentSource.otro,
+    ];
+    return base.contains(current) ? base : [current, ...base];
   }
 
   Future<void> _confirmDelete(BuildContext context, Movimiento m) async {
@@ -1293,6 +1445,50 @@ class _TapToEditMap extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fila tocable de «Editar» («Fecha y hora · Domingo 29 de noviembre, 12:21 ›»).
+class _EditPickerRow extends StatelessWidget {
+  const _EditPickerRow({required this.icon, required this.label, required this.value, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: MgColors.soft,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: MgColors.ink2),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: const TextStyle(fontFamily: AppText.fontFamily, fontSize: 11.5, color: MgColors.ink2)),
+                    const SizedBox(height: 2),
+                    Text(value,
+                        style: const TextStyle(
+                            fontFamily: AppText.fontFamily, fontSize: 14, fontWeight: FontWeight.w600, color: MgColors.ink)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, size: 18, color: MgColors.ink3),
+            ],
+          ),
         ),
       ),
     );
