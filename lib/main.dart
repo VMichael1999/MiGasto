@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -114,6 +115,10 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
       darkTheme: widget.themeOverride ?? AppTheme.darkTheme,
       themeMode: ThemeMode.dark,
       routerConfig: router,
+      // La app está en español: el calendario y el reloj también.
+      locale: const Locale('es', 'PE'),
+      supportedLocales: const [Locale('es', 'PE'), Locale('es')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) {
         // La app es oscura aunque el teléfono esté en modo claro: la barra de estado debe verse clara.
         return AnnotatedRegion<SystemUiOverlayStyle>(
