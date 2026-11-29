@@ -54,7 +54,7 @@ class _FakeLocation implements LocationService {
   }
 
   @override
-  Future<LocationResult> captureCurrent() async => const LocationResult.failed(LocationFailure.unavailable);
+  Future<LocationResult> captureCurrent({bool withAddress = true}) async => const LocationResult.failed(LocationFailure.unavailable);
   @override
   Future<String?> addressOf(double latitude, double longitude) async => null;
   @override

@@ -46,7 +46,8 @@ class LocationResult {
 }
 
 /// La ubicación se pide solo mientras la app está en uso y solo cuando el usuario
-/// toca "Agregar ubicación": nunca en segundo plano.
+/// toca "Agregar ubicación". En segundo plano solo la toma el lector de Android, si el usuario
+/// activa «Guardar dónde pagaste» (ver `PaymentLocation.kt`).
 abstract class LocationService {
   /// ¿La app ya tiene permiso de ubicación (mientras se usa)?
   Future<bool> hasPermission();
@@ -54,7 +55,8 @@ abstract class LocationService {
   /// Pide el permiso de ubicación (solo mientras la app está en uso). `true` si quedó concedido.
   Future<bool> requestPermission();
 
-  Future<LocationResult> captureCurrent();
+  /// [withAddress] false: sin dirección (se resuelve después, para el punto que se elija).
+  Future<LocationResult> captureCurrent({bool withAddress = true});
 
   /// «Av. Arequipa 3120, San Isidro», o `null` si no se puede resolver.
   Future<String?> addressOf(double latitude, double longitude);
@@ -87,7 +89,7 @@ class DeviceLocationService implements LocationService {
   }
 
   @override
-  Future<LocationResult> captureCurrent() async {
+  Future<LocationResult> captureCurrent({bool withAddress = true}) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       return const LocationResult.failed(LocationFailure.servicesOff);
     }
@@ -114,7 +116,7 @@ class DeviceLocationService implements LocationService {
         latitude: position.latitude,
         longitude: position.longitude,
         accuracy: position.accuracy,
-        place: await _address(position.latitude, position.longitude),
+        place: withAddress ? await _address(position.latitude, position.longitude) : null,
       ));
     } catch (_) {
       return const LocationResult.failed(LocationFailure.unavailable);

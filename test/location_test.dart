@@ -20,7 +20,7 @@ class _FakeLocation implements LocationService {
   Future<bool> requestPermission() async => true;
 
   @override
-  Future<LocationResult> captureCurrent() async {
+  Future<LocationResult> captureCurrent({bool withAddress = true}) async {
     calls++;
     return result;
   }

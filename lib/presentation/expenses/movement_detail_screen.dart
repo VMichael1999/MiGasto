@@ -757,7 +757,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Empieza donde estás; mueve el mapa hasta donde pagaste',
+                    'Elige en el mapa dónde pagaste',
                     style: TextStyle(
                       fontFamily: AppText.fontFamily,
                       fontSize: 11.5,
@@ -785,7 +785,7 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
     final service = ref.read(locationServiceProvider);
     final notifier = ref.read(expensesStateProvider.notifier);
     setState(() => _locating = true);
-    final result = await service.captureCurrent();
+    final result = await service.captureCurrent(withAddress: !Env.hasMapsKey);
     if (!mounted) return;
     setState(() => _locating = false);
 
@@ -796,18 +796,19 @@ class _MovementDetailScreenState extends ConsumerState<MovementDetailScreen> {
         final start = LatLng(location.latitude, location.longitude);
         final picked = await PlacePickerScreen.show(context, start: start, merchant: m.merchant);
         if (picked == null || !mounted) return;
+        // Si no se movió, es la ubicación del teléfono (con su precisión); si se movió, el
+        // punto elegido (sin precisión: lo puso el usuario).
         final moved = Geolocator.distanceBetween(
               start.latitude, start.longitude, picked.latitude, picked.longitude) > 15;
+        final point = moved ? picked : start;
         await notifier.setLocation(
           m.id,
-          moved
-              ? CapturedLocation(
-                  latitude: picked.latitude,
-                  longitude: picked.longitude,
-                  accuracy: null,
-                  place: await service.addressOf(picked.latitude, picked.longitude),
-                )
-              : location,
+          CapturedLocation(
+            latitude: point.latitude,
+            longitude: point.longitude,
+            accuracy: moved ? null : location.accuracy,
+            place: await service.addressOf(point.latitude, point.longitude),
+          ),
         );
         return;
       }
@@ -1092,7 +1093,7 @@ class _MapCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Ubicación del teléfono$precision',
+                          m.precision == null ? 'Elegida en el mapa' : 'Ubicación del teléfono$precision',
                           style: const TextStyle(
                             fontFamily: AppText.fontFamily,
                             fontSize: 11.5,
