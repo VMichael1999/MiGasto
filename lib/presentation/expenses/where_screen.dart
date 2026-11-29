@@ -122,16 +122,20 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
     final zones = _zones(ref.watch(expensesStateProvider));
     final markerStyle = ref.watch(mapMarkerStyleProvider);
     final darkMap = ref.watch(mapDarkThemeProvider);
+    final showTopChip = ref.watch(mapMarkerChipProvider);
     final first = zones.isEmpty ? const LatLng(-12.0464, -77.0428) : zones.first.center;
 
+    MgMapMarkerSpec specForZone(_Zone z) => MgMapMarkerSpec(
+          style: markerStyle,
+          category: z.dominantCategory,
+          title: z.name,
+          amountText: formatSoles(z.total),
+          darkMap: darkMap,
+          showTopChip: showTopChip,
+        );
+
     BitmapDescriptor iconForZone(_Zone z) {
-      final spec = MgMapMarkerSpec(
-        style: markerStyle,
-        category: z.dominantCategory,
-        title: z.name,
-        amountText: formatSoles(z.total),
-        darkMap: darkMap,
-      );
+      final spec = specForZone(z);
       final cached = MgMapMarkerBitmap.peek(spec);
       if (cached != null) return cached;
       MgMapMarkerBitmap.resolve(spec).then((_) {
@@ -165,7 +169,7 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
                                 markerId: MarkerId(z.name),
                                 position: z.center,
                                 icon: iconForZone(z),
-                                anchor: MgMapMarkerBitmap.anchor,
+                                anchor: MgMapMarkerBitmap.anchorFor(specForZone(z)),
                                 infoWindow: InfoWindow(
                                   title: z.name,
                                   snippet: '${z.items.length} pagos · ${formatSoles(z.total)}',

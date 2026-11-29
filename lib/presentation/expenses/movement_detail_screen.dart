@@ -1060,8 +1060,7 @@ class _MapCardState extends ConsumerState<_MapCard> {
   void _ensureMarkerLoaded(MgMapMarkerSpec spec) {
     if (!Env.hasMapsKey) return;
     final cached = MgMapMarkerBitmap.peek(spec);
-    final key =
-        '${spec.style.key}|${spec.category?.name}|${spec.title}|${spec.amountText}|${spec.darkMap}';
+    final key = MgMapMarkerBitmap.cacheKey(spec);
     if (cached != null) {
       _customIcon = cached;
       _resolvedKey = key;
@@ -1080,6 +1079,7 @@ class _MapCardState extends ConsumerState<_MapCard> {
     final m = widget.movimiento;
     final markerStyle = ref.watch(mapMarkerStyleProvider);
     final darkMap = ref.watch(mapDarkThemeProvider);
+    final showTopChip = ref.watch(mapMarkerChipProvider);
     final aliases = ref.watch(aliasesProvider);
 
     final point = LatLng(m.latitud!, m.longitud!);
@@ -1096,6 +1096,7 @@ class _MapCardState extends ConsumerState<_MapCard> {
       title: merchantLabel,
       amountText: signedAmount,
       darkMap: darkMap,
+      showTopChip: showTopChip,
     );
     _ensureMarkerLoaded(spec);
 
@@ -1124,7 +1125,7 @@ class _MapCardState extends ConsumerState<_MapCard> {
                             BitmapDescriptor.defaultMarkerWithHue(
                               BitmapDescriptor.hueViolet,
                             ),
-                        anchor: MgMapMarkerBitmap.anchor,
+                        anchor: MgMapMarkerBitmap.anchorFor(spec),
                       ),
                     },
                     circles: {

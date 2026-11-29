@@ -61,6 +61,7 @@ class _PlacePickerScreenState extends ConsumerState<PlacePickerScreen> {
   Widget build(BuildContext context) {
     final markerStyle = ref.watch(mapMarkerStyleProvider);
     final darkMap = ref.watch(mapDarkThemeProvider);
+    final showTopChip = ref.watch(mapMarkerChipProvider);
     final amountLabel =
         widget.amount == null ? 'Aquí pagué' : '-${formatSoles(widget.amount!)}';
 
@@ -107,6 +108,7 @@ class _PlacePickerScreenState extends ConsumerState<PlacePickerScreen> {
             category: widget.category,
             amountText: amountLabel,
             darkMap: darkMap,
+            showTopChip: showTopChip,
             isMoving: _isMoving,
           ),
           Positioned(
