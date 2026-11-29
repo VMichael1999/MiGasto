@@ -1114,8 +1114,13 @@ class _MapCardState extends ConsumerState<_MapCard> {
                 height: 152,
                 child: IgnorePointer(
                   child: GoogleMap(
+                    // Con otra ubicación se crea de nuevo: la cámara inicial es la del punto nuevo.
+                    key: ValueKey(point),
                     initialCameraPosition:
                         CameraPosition(target: point, zoom: 16),
+                    // El marcador crece hacia arriba desde el punto (con el chip, casi 100 px): se
+                    // reserva ese alto arriba para que el marcador entero quede centrado y sin cortes.
+                    padding: EdgeInsets.only(top: spec.computeSize().height),
                     style: darkMap ? MgMapStyles.dark : null,
                     markers: {
                       Marker(
