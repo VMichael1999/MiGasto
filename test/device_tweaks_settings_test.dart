@@ -96,4 +96,14 @@ void main() {
     expect(find.text('Permitir ajustes restringidos'), findsNothing);
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('cada lectura dice «Encendido» o «Apagado», no «Activo» y «Activar»', (tester) async {
+    await pump(tester, _FakePermissions(screen: false));
+    // Notificaciones, avisos, ventana flotante y batería encendidas; la pantalla, apagada.
+    expect(find.text('Encendido'), findsNWidgets(4));
+    expect(find.text('Apagado'), findsOneWidget);
+    expect(find.text('Activo'), findsNothing);
+    expect(find.text('Activar'), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
+  });
 }

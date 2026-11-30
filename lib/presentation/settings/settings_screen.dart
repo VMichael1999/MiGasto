@@ -62,6 +62,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _maybeRestricted = false;
   final _simController = TextEditingController();
 
+  /// Estado de cada lectura y permiso de Android. «Activo» y «Activar» se confundían (parecía
+  /// que ya estaba listo): encendido o apagado, con color.
+  static const _tagOn = 'Encendido';
+  static const _tagOff = 'Apagado';
+
   bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
   bool get _isIOS => defaultTargetPlatform == TargetPlatform.iOS;
 
@@ -517,35 +522,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         _buildRow(
           icon: Icons.notifications_active_outlined,
           title: 'Lectura de notificaciones',
-          tag: _notificationsOn ? 'Activo' : 'Activar',
+          tag: _notificationsOn ? _tagOn : _tagOff,
           onTap: () => openReadingWithDisclosure(context, ref, ReadingKind.notificaciones),
         ),
         _buildDivider(),
         _buildRow(
           icon: Icons.touch_app_outlined,
           title: 'Lectura de pantalla',
-          tag: _screenOn ? 'Activo' : 'Activar',
+          tag: _screenOn ? _tagOn : _tagOff,
           onTap: () => openReadingWithDisclosure(context, ref, ReadingKind.pantalla),
         ),
         _buildDivider(),
         _buildRow(
           icon: Icons.notifications_none_outlined,
           title: 'Avisos de pagos',
-          tag: _alertsOn ? 'Activo' : 'Activar',
+          tag: _alertsOn ? _tagOn : _tagOff,
           onTap: () => permissions.requestPostNotifications(),
         ),
         _buildDivider(),
         _buildRow(
           icon: Icons.picture_in_picture_alt_outlined,
           title: 'Ventana flotante',
-          tag: _overlayOn ? 'Activo' : 'Activar',
+          tag: _overlayOn ? _tagOn : _tagOff,
           onTap: () => permissions.requestOverlayPermission(),
         ),
         _buildDivider(),
         _buildRow(
           icon: Icons.battery_charging_full_outlined,
           title: 'Batería sin restricciones',
-          tag: _batteryOn ? 'Activo' : 'Activar',
+          tag: _batteryOn ? _tagOn : _tagOff,
           onTap: () => permissions.openBatterySettings(),
         ),
         _buildDivider(),
@@ -830,16 +835,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 decoration: BoxDecoration(
                   color: tag == 'En uso'
                       ? const Color(0x227C5CFF)
-                      : Colors.white.withValues(alpha: 0.04),
+                      : tag == _tagOn
+                          ? MgColors.up.withValues(alpha: 0.14)
+                          : tag == _tagOff
+                              ? MgColors.warn.withValues(alpha: 0.14)
+                              : Colors.white.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
-                  tag,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: tag == 'En uso' ? FontWeight.w600 : FontWeight.w400,
-                    color: tag == 'En uso' ? MgColors.acc2 : MgColors.ink2,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Un punto de color además de la palabra: verde encendido, ámbar apagado.
+                    if (tag == _tagOn || tag == _tagOff) ...[
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: tag == _tagOn ? MgColors.up : MgColors.warn,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                    ],
+                    Text(
+                      tag,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: tag == 'En uso' || tag == _tagOn || tag == _tagOff
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: tag == 'En uso'
+                            ? MgColors.acc2
+                            : tag == _tagOn
+                                ? MgColors.up
+                                : tag == _tagOff
+                                    ? MgColors.warn
+                                    : MgColors.ink2,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 6),
