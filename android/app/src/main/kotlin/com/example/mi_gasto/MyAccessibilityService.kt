@@ -13,9 +13,13 @@ import io.flutter.plugin.common.MethodChannel
 
 class MyAccessibilityService : AccessibilityService() {
 
-    // Debounce: ignora cambios de contenido de ventana a menos de 500 ms del anterior.
-    private var lastProcessedTime: Long = 0L
-    private val debounceMs: Long = 500L
+    // La pantalla se lee cuando terminó de dibujarse (ver ScreenSettle), no con el primer cambio.
+    private val handler = Handler(Looper.getMainLooper())
+    private var burstStart = 0L
+    private val readScreen = Runnable {
+        burstStart = 0L
+        inspectActiveWindow()
+    }
 
     companion object {
         private const val TAG = "MyAccessibilityService"
@@ -211,6 +215,7 @@ class MyAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(readScreen)
         instance = null
         Log.d(TAG, "Accessibility Service Destroyed")
         super.onDestroy()
@@ -236,14 +241,20 @@ class MyAccessibilityService : AccessibilityService() {
                     )
                 }
             }
-            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
-                val now = System.currentTimeMillis()
-                if (now - lastProcessedTime < debounceMs) return
-                lastProcessedTime = now
-                inspectActiveWindow()
-            }
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> inspectActiveWindow()
+            // Antes se leía con el primer cambio y se ignoraban los siguientes medio segundo: en un
+            // teléfono lento la constancia aún estaba a medio dibujar (sin el nombre o sin el
+            // número de operación) y esa lectura incompleta era la que se guardaba.
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> scheduleRead()
         }
+    }
+
+    /** Programa la lectura para cuando la pantalla deje de cambiar. */
+    private fun scheduleRead() {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (burstStart == 0L) burstStart = now
+        handler.removeCallbacks(readScreen)
+        handler.postDelayed(readScreen, ScreenSettle.delay(burstStart, now))
     }
 
     override fun onInterrupt() {
