@@ -213,6 +213,7 @@ class MyAccessibilityService : AccessibilityService() {
                 context, result.amount, result.peer, result.provider, result.type, saved, ref,
                 // Dentro de Yape o del banco, aunque ya se haya guardado, el aviso debe verse.
                 headsUp = overlayHidden,
+                details = ReaderRules.get(context)?.details(rawText),
             )
         }
 

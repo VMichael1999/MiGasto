@@ -148,6 +148,8 @@ object PaymentNotifier {
          * (con «Deshacer») en vez de en silencio, porque la ventana flotante no se ve ahí.
          */
         headsUp: Boolean = false,
+        /** Destino, celular oculto, operación y fecha de la constancia, si el texto los trae. */
+        details: ReceiptDetails? = null,
     ) {
         if (!canNotify(context)) {
             Log.w(TAG, "sin permiso para publicar notificaciones")
@@ -166,22 +168,36 @@ object PaymentNotifier {
             else -> "Gasto por confirmar: $money"
         }
         val name = NativeQueue.displayName(context, peer)
-        val text = "${if (isIncome) "de" else "a"} $name · ${sourceName(provider)}"
+        // «a Ana Pérez · Plin *** *** 277» y, debajo, «29 nov. · 11:35 p. m. · Op. 5485221».
+        val where = listOfNotNull(details?.destination ?: sourceName(provider), details?.phone).joinToString(" ")
+        val text = "${if (isIncome) "de" else "a"} $name · $where"
+        val more = listOfNotNull(
+            details?.at?.let { ReceiptDetails.formatWhen(it) },
+            details?.operation?.let { "Op. $it" },
+        ).joinToString(" · ")
 
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
             flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        val contentIntent = open?.let {
+        val notificationId = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
+        // Con [ref], tocar el aviso (o «Editar») abre ese pago en la app; si no, la app.
+        val edit = ref?.let {
+            PendingIntent.getActivity(
+                context, notificationId * 2 + 2, movementIntent(context, it),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
+        val contentIntent = edit ?: open?.let {
             PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
 
-        val notificationId = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
         val loud = !saved || headsUp
         val channel = if (loud) CHANNEL_DETECTED else CHANNEL_SAVED
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_boleta)
             .setContentTitle(title)
             .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(if (more.isEmpty()) text else "$text\n$more"))
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -195,6 +211,7 @@ object PaymentNotifier {
             // Ya guardado: se puede deshacer si no era un pago (o se registró de más).
             builder.addAction(0, "Deshacer", actionIntent(context, PaymentActionReceiver.ACTION_DISCARD, ref, notificationId, notificationId * 2 + 1))
         }
+        if (edit != null && (saved && headsUp)) builder.addAction(0, "Editar", edit)
 
         if (showAmountOnLockScreen(context)) {
             builder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
