@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «Últimos movimientos»: 3 filas en 4 × 2 y, al agrandarlo, las que quepan con el título de
-     cada día. Los textos son de ejemplo para la galería; HomeWidgets.kt los reemplaza. -->
+<!-- «Últimos movimientos»: tantas filas como entren en el alto del widget y, si sobra, el título de
+     cada día y «Ver todos». Las filas visibles se reparten todo el alto (peso 1 cada una), así no
+     queda un hueco abajo. Los textos son de ejemplo para la galería; HomeWidgets.kt los reemplaza. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -13,6 +14,7 @@
     android:paddingBottom="14dp">
 
     <LinearLayout
+        android:id="@+id/header"
         android:layout_width="match_parent"
         android:layout_height="22dp"
         android:gravity="center_vertical"
@@ -90,7 +92,9 @@
         <LinearLayout
         android:id="@+id/slot1"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
         android:orientation="vertical">
 
         <LinearLayout
@@ -127,7 +131,8 @@
         <LinearLayout
             android:id="@+id/row1"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="wrap_content"
+            android:minHeight="34dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -200,7 +205,9 @@
         <LinearLayout
         android:id="@+id/slot2"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
         android:orientation="vertical">
 
         <LinearLayout
@@ -237,7 +244,8 @@
         <LinearLayout
             android:id="@+id/row2"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="wrap_content"
+            android:minHeight="34dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -310,7 +318,9 @@
         <LinearLayout
         android:id="@+id/slot3"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
         android:orientation="vertical">
 
         <LinearLayout
@@ -347,7 +357,8 @@
         <LinearLayout
             android:id="@+id/row3"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="wrap_content"
+            android:minHeight="34dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -420,7 +431,9 @@
         <LinearLayout
         android:id="@+id/slot4"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
         android:orientation="vertical">
 
         <LinearLayout
@@ -457,7 +470,8 @@
         <LinearLayout
             android:id="@+id/row4"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="wrap_content"
+            android:minHeight="34dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -530,7 +544,9 @@
         <LinearLayout
         android:id="@+id/slot5"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
         android:orientation="vertical">
 
         <LinearLayout
@@ -567,7 +583,8 @@
         <LinearLayout
             android:id="@+id/row5"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="wrap_content"
+            android:minHeight="34dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -640,7 +657,9 @@
         <LinearLayout
         android:id="@+id/slot6"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
         android:orientation="vertical">
 
         <LinearLayout
@@ -677,7 +696,8 @@
         <LinearLayout
             android:id="@+id/row6"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_height="wrap_content"
+            android:minHeight="34dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
