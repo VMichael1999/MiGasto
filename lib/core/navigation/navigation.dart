@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../presentation/dashboard/dashboard_screen.dart';
+import '../../presentation/expenses/capture_screen.dart';
 import '../../presentation/expenses/expenses_screen.dart';
 import '../../presentation/expenses/manual_entry_screen.dart';
 import '../../presentation/expenses/movement_detail_screen.dart';
@@ -144,6 +145,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/setup/apple-pay/tutorial',
         builder: (context, state) => const TutorialVideoScreen(),
       ),
+      // «Guardar en MiGasto»: una captura compartida desde otra app (Android).
+      GoRoute(
+        path: '/captura',
+        redirect: (context, state) => state.extra is CaptureDraft ? null : '/dashboard',
+        builder: (context, state) => CaptureScreen(draft: state.extra! as CaptureDraft),
+      ),
       GoRoute(
         path: '/where',
         builder: (context, state) => const WhereScreen(),
@@ -235,10 +242,27 @@ class MainScaffoldWrapper extends ConsumerWidget {
 
   const MainScaffoldWrapper({super.key, required this.child});
 
+  /// Una captura compartida desde otra app espera en [pendingCaptureProvider]: se abre para
+  /// confirmarla. Aquí (y no al recibirla) porque al abrir la app desde cero primero pasan la
+  /// bienvenida y el bloqueo.
+  static void _openCapture(BuildContext context, WidgetRef ref, CaptureDraft draft) {
+    ref.read(pendingCaptureProvider.notifier).state = null;
+    context.push('/captura', extra: draft);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).uri.toString();
-    
+    ref.listen<CaptureDraft?>(pendingCaptureProvider, (_, draft) {
+      if (draft != null) _openCapture(context, ref, draft);
+    });
+    final waiting = ref.read(pendingCaptureProvider);
+    if (waiting != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted && ref.read(pendingCaptureProvider) == waiting) _openCapture(context, ref, waiting);
+      });
+    }
+
     // Bottom navigation selection index mapping (MgTabBar 5 tabs)
     int selectedIndex = 0;
     if (location.startsWith('/dashboard')) {

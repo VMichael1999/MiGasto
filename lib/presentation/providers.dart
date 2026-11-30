@@ -20,6 +20,7 @@ import '../domain/aliases.dart';
 import '../domain/categoria_propia.dart';
 import '../domain/cuentas_propias.dart';
 import '../data/services/payment_reader.dart';
+import 'expenses/capture_screen.dart';
 import '../data/services/exchange_rate_service.dart';
 import '../domain/duplicate_rule.dart';
 import '../domain/setup_issues.dart';
@@ -45,6 +46,10 @@ final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
 
 // 4. Pending Movimiento State Provider
 final pendingExpenseProvider = StateProvider<Movimiento?>((ref) => null);
+
+/// Una captura compartida a MiGasto (Android) que espera confirmación. Inicio la abre en
+/// «Guardar en MiGasto» y la vuelve a `null`.
+final pendingCaptureProvider = StateProvider<CaptureDraft?>((ref) => null);
 
 // 5. Budget State Provider
 final budgetProvider = StateProvider<double>((ref) {
@@ -273,12 +278,49 @@ class ExpensesNotifier extends StateNotifier<List<Movimiento>>
   Future<void> _boot() async {
     await _loadExpenses();
     await drainNativeQueue();
+    await _loadSharedCapture();
+  }
+
+  /// Una captura que se compartió a MiGasto (Android): el texto llega leído por el teléfono con
+  /// su lugar en la imagen y aquí se interpreta, como en el iPhone. En iPhone no hay nada que
+  /// recoger (tiene su propia extensión).
+  Future<void> _loadSharedCapture() async {
+    String? raw;
+    try {
+      raw = await _channel.invokeMethod<String>('takeSharedCapture');
+    } catch (_) {
+      return;
+    }
+    if (raw == null || raw.isEmpty || !mounted) return;
+    final boxes = <ReceiptBox>[];
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      for (final b in (decoded['boxes'] as List? ?? const [])) {
+        boxes.add(ReceiptBox.fromJson((b as Map).cast<String, dynamic>()));
+      }
+    } catch (_) {}
+    final reader = await (_reader ??= PaymentReader.fromAsset().then<PaymentReader?>((r) => r).catchError((_) => null));
+    final lines = ReceiptLayout.lines(ReceiptLayout.rows(boxes));
+    if (!mounted) return;
+    _ref.read(pendingCaptureProvider.notifier).state =
+        CaptureDraft(parsed: reader?.parseReceipt(boxes), rawText: lines.join(' '));
+  }
+
+  /// Guarda lo que el usuario confirmó de una captura. `false` si ya estaba (mismo monto, app y
+  /// tipo hace menos de 2 minutos: la lectura de pantalla lo registró antes).
+  Future<bool> addFromCapture(Map<String, dynamic> item) async {
+    final before = state.length;
+    await _ingestNative(item);
+    return state.length > before;
   }
 
   @override
   // ignore: avoid_renaming_method_parameters
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
-    if (lifecycleState == AppLifecycleState.resumed) drainNativeQueue();
+    if (lifecycleState == AppLifecycleState.resumed) {
+      drainNativeQueue();
+      _loadSharedCapture();
+    }
   }
 
   @override
@@ -507,6 +549,8 @@ class ExpensesNotifier extends StateNotifier<List<Movimiento>>
         }
       } else if (call.method == 'onTransactionSaved') {
         drainNativeQueue();
+      } else if (call.method == 'onSharedCapture') {
+        _loadSharedCapture();
       }
     });
   }
