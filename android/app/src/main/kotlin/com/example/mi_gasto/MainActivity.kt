@@ -12,6 +12,9 @@ class MainActivity : FlutterFragmentActivity() {
     private val REQUEST_LOCATION = 1002
     private val REQUEST_BACKGROUND_LOCATION = 1003
 
+    /** Captura compartida ya leída (`{"boxes": [...]}`), hasta que Flutter la pida. */
+    private var pendingCapture: String? = null
+
     /**
      * «Guardar dónde pagaste»: primero la ubicación mientras se usa y después «Permitir todo el
      * tiempo» (desde Android 11 eso abre los ajustes de ubicación de la app). Si ya se pidió y se
@@ -143,6 +146,10 @@ class MainActivity : FlutterFragmentActivity() {
                 "openAutostartSettings" -> result.success(DeviceTweaks.openAutostart(this))
                 "mayNeedRestrictedSettings" -> result.success(DeviceTweaks.mayNeedRestrictedSettings(this))
                 "openAppDetails" -> result.success(DeviceTweaks.openAppDetails(this))
+                "takeSharedCapture" -> {
+                    result.success(pendingCapture)
+                    pendingCapture = null
+                }
                 "readCaptureLog" -> result.success(CaptureLog.of(this).read())
                 "clearCaptureLog" -> {
                     CaptureLog.of(this).clear()
@@ -194,6 +201,25 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
+        // «Compartir» una captura a MiGasto desde Yape, el banco o la galería.
+        if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
+            @Suppress("DEPRECATION")
+            val uri = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+            }
+            // Que al girar la pantalla no se vuelva a leer la misma captura.
+            intent.action = null
+            if (uri == null) return
+            ShareCapture.read(this, uri) { json ->
+                pendingCapture = json
+                flutterEngine?.let { engine ->
+                    MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).invokeMethod("onSharedCapture", null)
+                }
+            }
+            return
+        }
         if (intent.getStringExtra("action") == "edit_expense") {
             val amount = intent.getDoubleExtra("amount", 0.0)
             val merchant = intent.getStringExtra("merchant") ?: ""

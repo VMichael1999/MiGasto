@@ -48,6 +48,8 @@ kotlin {
 }
 
 dependencies {
+    // Lee el texto de una captura compartida, en el teléfono y sin internet.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     testImplementation("junit:junit:4.13.2")
 }
 
