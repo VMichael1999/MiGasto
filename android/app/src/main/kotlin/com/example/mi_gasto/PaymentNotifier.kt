@@ -136,6 +136,11 @@ object PaymentNotifier {
         saved: Boolean,
         ref: String? = null,
         currency: String = "PEN",
+        /**
+         * El pago se leyó dentro de Yape o del banco: aunque ya esté guardado, se avisa arriba
+         * (con «Deshacer») en vez de en silencio, porque la ventana flotante no se ve ahí.
+         */
+        headsUp: Boolean = false,
     ) {
         if (!canNotify(context)) {
             Log.w(TAG, "sin permiso para publicar notificaciones")
@@ -164,7 +169,8 @@ object PaymentNotifier {
         }
 
         val notificationId = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
-        val channel = if (saved) CHANNEL_SAVED else CHANNEL_DETECTED
+        val loud = !saved || headsUp
+        val channel = if (loud) CHANNEL_DETECTED else CHANNEL_SAVED
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_boleta)
             .setContentTitle(title)
@@ -172,12 +178,15 @@ object PaymentNotifier {
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setPriority(if (saved) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
+            .setPriority(if (loud) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
 
         if (ref != null && !saved) {
             val requestBase = notificationId * 2
             builder.addAction(0, "Guardar", actionIntent(context, PaymentActionReceiver.ACTION_CONFIRM, ref, notificationId, requestBase))
             builder.addAction(0, "Ignorar", actionIntent(context, PaymentActionReceiver.ACTION_DISCARD, ref, notificationId, requestBase + 1))
+        } else if (ref != null && headsUp) {
+            // Ya guardado: se puede deshacer si no era un pago (o se registró de más).
+            builder.addAction(0, "Deshacer", actionIntent(context, PaymentActionReceiver.ACTION_DISCARD, ref, notificationId, notificationId * 2 + 1))
         }
 
         if (showAmountOnLockScreen(context)) {

@@ -202,7 +202,11 @@ class MyAccessibilityService : AccessibilityService() {
                 confirmed = saved, ref = ref,
             )
             notifyFlutterSaved()
-            PaymentNotifier.notify(context, result.amount, result.peer, result.provider, result.type, saved, ref)
+            PaymentNotifier.notify(
+                context, result.amount, result.peer, result.provider, result.type, saved, ref,
+                // Dentro de Yape o del banco, aunque ya se haya guardado, el aviso debe verse.
+                headsUp = overlayHidden,
+            )
         }
 
         /** Avisa a Flutter (si está abierto) que hay pagos en la cola. */
