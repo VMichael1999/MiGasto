@@ -518,6 +518,14 @@ void main() {
       expect(reader.parse(text.replaceFirst('S/ ', ''), app: 'com.bcp.innovacxion.yapeapp'), isNull);
     });
 
+    test('un «S/» suelto antes del monto no es el nombre («a S/» en la ventana)', () {
+      const text = '¡Yapeaste! S/ S/ 0.20 Ana Pérez Ríos 29 nov. 2026 11:30 p. m. DATOS DE LA TRANSACCIÓN '
+          'Nro. de celular *** *** 456 Destino Yape Nro. de operación 7654321';
+      final p = reader.parse(text, app: 'com.bcp.innovacxion.yapeapp')!;
+      expect(p.amount, 0.20);
+      expect(p.peer, 'Ana Pérez Ríos');
+    });
+
     test('servicio: el nombre es el servicio, no el titular, y no hay destino', () {
       const text = '¡Yapeaste el servicio! Compartir S/ 569 Vana 27 nov. 2026 | 5:27 p.m. DATOS DE LA TRANSACCIÓN '
           'Servicio Código de Pago Código de cliente A123456 Titular Ana Pérez Ríos '

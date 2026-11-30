@@ -13,6 +13,16 @@ object ScreenText {
         RegexOption.IGNORE_CASE,
     )
 
+    /**
+     * Agrega [piece] al texto de la pantalla. Si Yape dibujó el «S/» como texto aparte y el monto
+     * ya lo trae (por la descripción), no se repite: «S/ S/ 0.20» dejaba «S/» como el nombre.
+     */
+    fun append(out: StringBuilder, piece: String) {
+        val p = if (out.trimEnd().endsWith("S/") && piece.startsWith("S/ ")) piece.removePrefix("S/ ") else piece
+        if (out.isNotEmpty()) out.append(' ')
+        out.append(p)
+    }
+
     fun of(text: String?, description: String?): String? {
         val t = text?.trim()
         if (t.isNullOrEmpty()) return null

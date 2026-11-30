@@ -238,9 +238,12 @@
     "google pay",
     "googlepay",
     "gpay",
-    "compartir"
+    "compartir",
+    "s/.",
+    "s/",
+    "us$"
   ],
-  "_notaCleanPhrases": "«Compartir» es el botón que la constancia de Yape pone en la misma línea que «¡Yapeaste!» desde noviembre de 2026: no es el nombre.",
+  "_notaCleanPhrases": "«Compartir» es el botón que la constancia de Yape pone en la misma línea que «¡Yapeaste!» desde noviembre de 2026: no es el nombre. Tampoco lo es un símbolo de moneda suelto («S/» dibujado aparte del monto).",
   "peerStopWords": [
     " con tu ",
     " con la ",

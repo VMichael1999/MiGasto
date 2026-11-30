@@ -20,6 +20,13 @@ class ScreenTextTest {
         assertEquals("S/ 30", ScreenText.of("S/ 30", "30 soles"))
     }
 
+    @Test fun elSolDibujadoComoTextoAparteNoSeRepite() {
+        val out = StringBuilder("¡Yapeaste! S/")
+        ScreenText.append(out, "S/ 0.20")
+        ScreenText.append(out, "Ana Pérez")
+        assertEquals("¡Yapeaste! S/ 0.20 Ana Pérez", out.toString())
+    }
+
     @Test fun sinTextoNoHayNada() {
         assertNull(ScreenText.of(null, "Compartir"))
         assertNull(ScreenText.of("  ", "0.10 soles"))
