@@ -61,11 +61,18 @@ object HomeWidgets {
         }
     }
 
+    /**
+     * El enlace con la pantalla en la ruta y no en el «host»: `migasto://movements` pasa a
+     * `migasto:///movements`. Si MiGasto estaba cerrada, Flutter abre la app con un enlace sin
+     * ruta como «/?» (go_router descarta el resto) y salía «Page Not Found».
+     */
+    fun linkUri(link: String): Uri = Uri.parse(link.replaceFirst("migasto://", "migasto:///"))
+
     /** Abre MiGasto en la pantalla del enlace (`migasto://new`, `migasto://movement/<id>`…). */
     fun open(context: Context, link: String): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
             .setAction(Intent.ACTION_VIEW)
-            .setData(Uri.parse(link))
+            .setData(linkUri(link))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         return PendingIntent.getActivity(
             context, link.hashCode(), intent,

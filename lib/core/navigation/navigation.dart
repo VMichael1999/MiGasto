@@ -55,6 +55,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final uri = state.uri;
       if (uri.scheme == 'migasto') return deepLinkLocation(uri);
+      // Un enlace que llegó sin su pantalla («/?»): se abre la app como siempre, no un error.
+      if (uri.path == '/') return '/splash';
 
       final location = state.matchedLocation;
 

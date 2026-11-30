@@ -172,6 +172,10 @@ void main() {
       expect(deepLinkLocation(Uri.parse('migasto://new')), '/new');
       expect(deepLinkLocation(Uri.parse('migasto://new?type=ingreso')), '/new?type=ingreso');
       expect(deepLinkLocation(Uri.parse('migasto://movement/abc-123')), '/movement/abc-123');
+      // Android los manda con la pantalla en la ruta, para que no se pierda con la app cerrada.
+      expect(deepLinkLocation(Uri.parse('migasto:///movements')), '/expenses');
+      expect(deepLinkLocation(Uri.parse('migasto:///movement/abc-123')), '/movement/abc-123');
+      expect(deepLinkLocation(Uri.parse('migasto:///new?type=ingreso')), '/new?type=ingreso');
       expect(deepLinkLocation(Uri.parse('migasto://movements')), '/expenses');
       expect(deepLinkLocation(Uri.parse('migasto://dashboard')), '/dashboard');
       expect(deepLinkLocation(Uri.parse('migasto://algo-raro')), '/dashboard');
