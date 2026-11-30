@@ -95,6 +95,8 @@
   "destination": "(?:entidad de |banco de )?destino\\s*:?\\s+(\\p{L}[\\p{L}\\p{N} .&-]{0,30}?)(?=\\s+(?:n(?:ro|º|°|o)\\.?\\s|n[uú]mero|c[oó]digo|fecha|monto|comisi[oó]n|tipo de|cuenta|operaci[oó]n|titular|nuevo yapeo)|\\s*$)",
   "_notaDestination": "A qué billetera o banco llegó el dinero («Destino Plin» de Yape, «Entidad de destino Dale» del BBVA). Se guarda en la nota del movimiento.",
   "operationId": "(?:n(?:ro|º|°|o)\\.?|número|numero)\\s+de\\s+operaci[oó]n\\s*:?\\s*(\\d{5,})",
+  "maskedPhone": "(?:celular|tel[eé]fono)\\s*:?\\s*((?:[*•]{2,}\\s*){1,3}\\d{2,4})(?!\\d)",
+  "_notaMaskedPhone": "Celular de destino que la constancia muestra oculto («Nro. de celular *** *** 277» de Yape). Se muestra tal cual en la ventana y en el aviso; nunca el número completo.",
   "income": [
     "te yap(?:e|eó|eo|earon)(?![\\p{L}\\p{N}])",
     "te plin(?:eó|eo|earon)",

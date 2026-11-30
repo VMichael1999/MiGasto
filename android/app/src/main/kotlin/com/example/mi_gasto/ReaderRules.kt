@@ -65,6 +65,15 @@ class ReaderRules private constructor(
     /** Número de operación de una constancia (identifica el pago aunque la pantalla se lea otra vez). */
     fun operationId(text: String): String? = operationIdRegex?.find(text)?.groupValues?.get(1)
 
+    private val detailPatterns = ReceiptDetails.Patterns(
+        destination = rules.optString("destination"),
+        phone = rules.optString("maskedPhone"),
+        operation = rules.optString("operationId"),
+    )
+
+    /** Destino, celular oculto, operación y fecha de una constancia, para la ventana y el aviso. */
+    fun details(text: String): ReceiptDetails = ReceiptDetails.read(text, detailPatterns)
+
     private val screenReceiptRegex = rules.optString("screenReceipt").takeIf { it.isNotEmpty() }
         ?.let { Regex(it, RegexOption.IGNORE_CASE) }
 
