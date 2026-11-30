@@ -4,4 +4,12 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <application>
+        <!-- Solo en debug: los widgets dibujados en varios tamaños, para revisarlos sin el launcher. -->
+        <activity
+            android:name="com.example.mi_gasto.WidgetGalleryActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+    </application>
 </manifest>
