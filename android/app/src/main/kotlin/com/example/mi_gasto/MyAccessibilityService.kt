@@ -278,7 +278,8 @@ class MyAccessibilityService : AccessibilityService() {
 
     private fun collectText(node: AccessibilityNodeInfo?, out: StringBuilder) {
         if (node == null || out.length >= MAX_SCREEN_TEXT) return
-        val text = node.text?.toString()
+        // El monto de la constancia de Yape no trae el «S/» en el texto: ver ScreenText.
+        val text = ScreenText.of(node.text?.toString(), node.contentDescription?.toString())
         if (!text.isNullOrBlank()) {
             if (out.isNotEmpty()) out.append(' ')
             out.append(text)

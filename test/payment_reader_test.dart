@@ -504,6 +504,20 @@ void main() {
       expect(reader.destination(text), 'Plin');
     });
 
+    test('la pantalla de Yape en Android, con el «S/» recuperado de la descripción', () {
+      // Lo que junta la lectura de pantalla de un moto e13 (texto de cada elemento, en orden).
+      const text = '¡Yapeaste! S/ 0.10 Ana Pérez Ríos 29 nov. 2026 11:25 p. m. DATOS DE LA TRANSACCIÓN '
+          'Nro. de celular *** *** 123 Destino Plin Nro. de operación 1234567 Más en Yape';
+      final p = reader.parse(text, app: 'com.bcp.innovacxion.yapeapp')!;
+      expect(p.amount, 0.10);
+      expect(p.isIncome, isFalse);
+      expect(p.provider, 'yape');
+      expect(p.peer, 'Ana Pérez Ríos');
+      expect(reader.destination(text), 'Plin');
+      // Sin el «S/» (como llegaba antes) no hay monto que leer.
+      expect(reader.parse(text.replaceFirst('S/ ', ''), app: 'com.bcp.innovacxion.yapeapp'), isNull);
+    });
+
     test('servicio: el nombre es el servicio, no el titular, y no hay destino', () {
       const text = '¡Yapeaste el servicio! Compartir S/ 569 Vana 27 nov. 2026 | 5:27 p.m. DATOS DE LA TRANSACCIÓN '
           'Servicio Código de Pago Código de cliente A123456 Titular Ana Pérez Ríos '
