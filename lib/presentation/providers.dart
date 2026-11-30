@@ -370,6 +370,7 @@ class ExpensesNotifier extends StateNotifier<List<Movimiento>>
       if (action == 'confirm') await confirmMovimiento(id);
       if (action == 'discard') await deleteExpense(id);
       if (action == 'location') await _addPaymentLocation(id, item);
+      if (action == 'category') await _setPickedCategory(id, item['category']);
       return;
     }
 
@@ -450,6 +451,15 @@ class ExpensesNotifier extends StateNotifier<List<Movimiento>>
   }
 
   static double _round2(double v) => (v * 100).roundToDouble() / 100;
+
+  /// La categoría que el usuario tocó en la ventana flotante (Android). Se ignora si no es del
+  /// mismo tipo que el movimiento (una de ingreso en un gasto).
+  Future<void> _setPickedCategory(String id, Object? name) async {
+    final chosen = Categoria.values.where((c) => c.name == name).firstOrNull;
+    final m = state.where((e) => e.id == id).firstOrNull;
+    if (chosen == null || m == null || chosen.esDeIngreso != m.esIngreso) return;
+    await changeCategory(id, chosen);
+  }
 
   /// Dónde se hizo el gasto [id] (Android, «Guardar dónde pagaste»). Si el usuario ya puso una
   /// ubicación a mano, se respeta; si descartó el gasto, no hay nada que completar.

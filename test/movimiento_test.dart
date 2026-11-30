@@ -610,6 +610,31 @@ void main() {
       expect(list.single.latitud, isNull);
     });
 
+    test('la ventana flotante guarda la categoría que mostró y la que el usuario tocó', () async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final c = await containerWithQueue(jsonEncode([
+        {...pendingExpense('ref-5', 'gasto', now), 'category': 'servicios'},
+        {...pendingExpense('ref-6', 'gasto', now - 600000), 'category': 'servicios'},
+        {'action': 'category', 'id': 'ref-6', 'category': 'alimentacion', 'at': now + 2000},
+      ]));
+      addTearDown(c.dispose);
+
+      final byId = {for (final m in c.read(expensesStateProvider)) m.id: m};
+      expect(byId['ref-5']!.category, Categoria.servicios);
+      expect(byId['ref-6']!.category, Categoria.alimentacion);
+    });
+
+    test('una categoría de ingreso no se pone en un gasto', () async {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final c = await containerWithQueue(jsonEncode([
+        {...pendingExpense('ref-7', 'gasto', now), 'category': 'compras'},
+        {'action': 'category', 'id': 'ref-7', 'category': 'sueldo', 'at': now + 2000},
+      ]));
+      addTearDown(c.dispose);
+
+      expect(c.read(expensesStateProvider).single.category, Categoria.compras);
+    });
+
     test('un pago de Apple Pay guarda tarjeta, canal Wallet y ubicación', () async {
       final c = await containerWithQueue(jsonEncode([
         {

@@ -44,6 +44,8 @@ object NativeQueue {
         at: Long = System.currentTimeMillis(),
         origin: String = ORIGIN_ANDROID,
         currency: String = "PEN",
+        /** Categoría que el usuario ya vio en la ventana flotante; sin ella, la app la sugiere. */
+        category: String? = null,
     ) {
         val item = JSONObject().apply {
             // Con `ref`, Flutter usa ese id para el movimiento y la notificación puede referirse a él.
@@ -59,6 +61,7 @@ object NativeQueue {
             put("at", at)
             // En dólares, Flutter lo convierte a soles con el tipo de cambio del día.
             if (currency != "PEN") put("currency", currency)
+            if (category != null) put("category", category)
         }
         synchronized(lock) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -97,11 +100,15 @@ object NativeQueue {
         }
     }
 
-    /** Pide a Flutter confirmar ("confirm") o descartar ("discard") el movimiento pendiente [ref]. */
-    fun enqueueAction(context: Context, action: String, ref: String) {
+    /**
+     * Pide a Flutter confirmar ("confirm"), descartar ("discard") o cambiar la categoría
+     * ("category", con [category]) del movimiento [ref].
+     */
+    fun enqueueAction(context: Context, action: String, ref: String, category: String? = null) {
         val item = JSONObject().apply {
             put("action", action)
             put("id", ref)
+            if (category != null) put("category", category)
             put("at", System.currentTimeMillis())
         }
         synchronized(lock) {
