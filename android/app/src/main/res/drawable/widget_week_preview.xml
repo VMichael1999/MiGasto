@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gráfica de ejemplo para la galería de widgets; HomeWidgets.kt dibuja la de verdad. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="280dp"
+    android:height="60dp"
+    android:viewportWidth="280"
+    android:viewportHeight="60">
+    <path android:fillColor="#59FFFFFF" android:pathData="M6,40h28v20h-28z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M46,52h28v8h-28z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M86,26h28v34h-28z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M126,46h28v14h-28z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M166,12h28v48h-28z" />
+    <path android:fillColor="#59FFFFFF" android:pathData="M206,36h28v24h-28z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M246,0h28v60h-28z" />
+</vector>
