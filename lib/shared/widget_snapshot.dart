@@ -23,6 +23,12 @@ class WidgetSnapshot {
   /// Signo de los montos que restan («−S/ 12.90»): el menos tipográfico, no el guion.
   static const minus = '−';
 
+  /// Cuántas categorías muestra «En qué gastaste» en el widget grande.
+  static const maxCategories = 3;
+
+  /// Inicial de cada día de la semana (lunes = 1), para la gráfica de 7 días.
+  static const _weekday = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
   static Map<String, dynamic> build(List<Movimiento> all, DateTime now) {
     final summary = computeBalanceSummary(all, now);
     final available = summary.prevBalance + summary.income;
@@ -51,6 +57,10 @@ class WidgetSnapshot {
       'percent': percent,
       'pending': all.where((m) => m.estado == EstadoMovimiento.pendiente).length,
       'recent': [for (final m in shown) _movement(m)],
+      // Gastos de los últimos 7 días (de hace 6 días a hoy), para la gráfica del widget.
+      ..._week(all, now),
+      // Las categorías en que más se gastó este mes, con su parte del total.
+      'topCategories': _topCategories(all, now, summary.spent),
       // Total de cada día que aparece en la lista (lo confirmado que cuenta, de todo ese día).
       'days': {
         for (final key in shown.map((m) => _dayKey(m.date)).toSet())
@@ -78,6 +88,42 @@ class WidgetSnapshot {
       'date': m.date.millisecondsSinceEpoch,
     };
   }
+
+  static Map<String, dynamic> _week(List<Movimiento> all, DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final days = [for (var i = 6; i >= 0; i--) today.subtract(Duration(days: i))];
+    final totals = [
+      for (final d in days) _sum(all.where((m) => m.isConfirmed && m.esGastoReal && _sameDay(m.date, d))),
+    ];
+    return {
+      'week': [
+        for (var i = 0; i < days.length; i++)
+          {'label': _weekday[days[i].weekday - 1], 'amount': _round2(totals[i])},
+      ],
+      'weekTotal': formatSoles(totals.fold(0.0, (a, b) => a + b)),
+    };
+  }
+
+  static List<Map<String, dynamic>> _topCategories(List<Movimiento> all, DateTime now, double spent) {
+    final byCategory = <Categoria, double>{};
+    for (final m in all.where((m) =>
+        m.isConfirmed && m.esGastoReal && m.date.year == now.year && m.date.month == now.month)) {
+      byCategory.update(m.category, (v) => v + m.amount, ifAbsent: () => m.amount);
+    }
+    final top = byCategory.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    return [
+      for (final e in top.take(maxCategories))
+        {
+          'name': categoryLabel(e.key),
+          'amount': formatSoles(e.value),
+          'share': spent > 0 ? _round2(e.value / spent) : 0.0,
+          'icon': e.key.name,
+          'color': _hex(CategoryIcon.colorForCategory(e.key).toARGB32()),
+        },
+    ];
+  }
+
+  static double _round2(double v) => (v * 100).roundToDouble() / 100;
 
   static double _sum(Iterable<Movimiento> l) => l.fold(0.0, (s, m) => s + m.amount);
 

@@ -109,6 +109,44 @@ void main() {
       expect(recent[2]['id'], 'id-Sueldo');
     });
 
+    test('la semana va de hace 6 días a hoy con lo gastado de cada día', () {
+      final s = WidgetSnapshot.build([
+        _m('Tambo', 12.5, DateTime(2026, 11, 24, 9)),
+        _m('Bus', 2.5, DateTime(2026, 11, 24, 8)),
+        _m('Cine', 20, DateTime(2026, 11, 18, 21)),
+        _m('Viejo', 99, DateTime(2026, 11, 17, 10)),
+        _m('Sueldo', 3000, DateTime(2026, 11, 20), ingreso: true),
+        _m('Pendiente', 5, DateTime(2026, 11, 23), pendiente: true),
+      ], now);
+      final week = (s['week'] as List).cast<Map>();
+      expect(week, hasLength(7));
+      // 24 de noviembre de 2026 es martes: de miércoles 18 a martes 24.
+      expect(week.map((d) => d['label']), ['M', 'J', 'V', 'S', 'D', 'L', 'M']);
+      expect(week.first['amount'], 20.0);
+      expect(week.last['amount'], 15.0);
+      expect(week.sublist(1, 6).every((d) => d['amount'] == 0.0), isTrue);
+      expect(s['weekTotal'], 'S/ 35.00');
+    });
+
+    test('«En qué gastaste» lleva las 3 categorías con más gasto del mes', () {
+      final s = WidgetSnapshot.build([
+        _m('Tambo', 30, DateTime(2026, 11, 3), category: Categoria.alimentacion),
+        _m('Wong', 20, DateTime(2026, 11, 4), category: Categoria.alimentacion),
+        _m('Bus', 10, DateTime(2026, 11, 5), category: Categoria.transporte),
+        _m('Luz', 25, DateTime(2026, 11, 6), category: Categoria.servicios),
+        _m('Cine', 15, DateTime(2026, 11, 7), category: Categoria.entretenimiento),
+        _m('Octubre', 500, DateTime(2026, 10, 7), category: Categoria.compras),
+      ], now);
+      final top = (s['topCategories'] as List).cast<Map>();
+      expect(top.map((c) => c['name']), ['Alimentación', 'Servicios', 'Entretenimiento']);
+      expect(top.first['amount'], 'S/ 50.00');
+      expect(top.first['share'], 0.5);
+    });
+
+    test('sin gastos no hay categorías', () {
+      expect(WidgetSnapshot.build([], now)['topCategories'], isEmpty);
+    });
+
     test('guarda hasta 6 movimientos', () {
       final many = [for (var i = 1; i <= 9; i++) _m('Gasto $i', i.toDouble(), DateTime(2026, 11, i))];
       final recent = WidgetSnapshot.build(many, now)['recent'] as List;
