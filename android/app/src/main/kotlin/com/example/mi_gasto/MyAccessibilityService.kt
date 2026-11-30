@@ -177,6 +177,13 @@ class MyAccessibilityService : AccessibilityService() {
                     putExtra("type", result.type)
                     putExtra("category", category)
                     putExtra("rawText", rawText)
+                    // Destino, celular oculto, operación y fecha de la constancia, si los trae.
+                    ReaderRules.get(context)?.details(rawText)?.let { d ->
+                        d.destination?.let { putExtra("destination", it) }
+                        d.phone?.let { putExtra("phone", it) }
+                        d.operation?.let { putExtra("operation", it) }
+                        d.at?.let { putExtra("paidAt", it) }
+                    }
                 }
                 try {
                     context.startService(intent)

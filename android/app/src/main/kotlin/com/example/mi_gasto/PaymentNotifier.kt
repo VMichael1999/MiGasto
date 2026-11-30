@@ -78,6 +78,13 @@ object PaymentNotifier {
         else -> "Manual"
     }
 
+    /** Abre en MiGasto el detalle del movimiento [ref] (`migasto://movement/<id>`), para revisarlo o editarlo. */
+    fun movementIntent(context: Context, ref: String): android.content.Intent =
+        android.content.Intent(context, MainActivity::class.java)
+            .setAction(android.content.Intent.ACTION_VIEW)
+            .setData(android.net.Uri.parse("migasto://movement/${android.net.Uri.encode(ref)}"))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
     private fun actionIntent(context: Context, action: String, ref: String, notificationId: Int, requestCode: Int): PendingIntent {
         val intent = android.content.Intent(context, PaymentActionReceiver::class.java).apply {
             this.action = action

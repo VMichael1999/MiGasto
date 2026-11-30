@@ -101,6 +101,13 @@ class OverlayService : Service() {
     private var category = "otros"
     private var rawText = ""
 
+    /** Datos de la constancia (`null` si el aviso no los trae). */
+    private var destination: String? = null
+    private var phone: String? = null
+    private var operation: String? = null
+    /** Fecha y hora de la constancia; sin ella, la hora en que se detectó el pago. */
+    private var paidAt = 0L
+
     /** Id del movimiento pendiente que se guardó al abrir la ventana; los botones se refieren a él. */
     private var ref = ""
 
@@ -121,6 +128,10 @@ class OverlayService : Service() {
         type = intent.getStringExtra("type") ?: "gasto"
         category = intent.getStringExtra("category") ?: "otros"
         rawText = intent.getStringExtra("rawText") ?: ""
+        destination = intent.getStringExtra("destination")
+        phone = intent.getStringExtra("phone")
+        operation = intent.getStringExtra("operation")
+        paidAt = intent.getLongExtra("paidAt", 0L).takeIf { it > 0L } ?: System.currentTimeMillis()
 
         if (amount <= 0.0) {
             stopSelf()
@@ -131,7 +142,8 @@ class OverlayService : Service() {
         // si el sistema cierra la ventana o se apaga el teléfono antes de que el usuario elija,
         // queda en Movimientos > Por confirmar en vez de perderse.
         ref = java.util.UUID.randomUUID().toString()
-        NativeQueue.enqueue(this, amount, merchant, provider, type, rawText, confirmed = false, ref = ref)
+        // Con la categoría que muestra la ventana, para que la app guarde la misma.
+        NativeQueue.enqueue(this, amount, merchant, provider, type, rawText, confirmed = false, ref = ref, category = category)
 
         showOverlay()
         return START_NOT_STICKY
@@ -261,33 +273,167 @@ class OverlayService : Service() {
 
     private fun flexible() = View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }
 
-    /** Fila «Categoría: X · Cambiar ›», igual que en la app. Abre la app para revisarlo. */
-    private fun categoryRow(): View {
-        val color = Mg.category(category)
-        val name = ReaderRules.categoryLabel(category)
-        return row().apply {
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = pressable(rounded(Mg.SOFT, 14f, Mg.LINE))
-            isClickable = true
-            contentDescription = "${if (isIncome) "Tipo" else "Categoría"}: $name. Cambiar"
-            setOnClickListener { openEdit() }
+    private fun dot(color: Int, sizeDp: Int) = View(this).apply {
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
+        layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
+    }
 
-            addView(FrameLayout(context).apply {
-                background = rounded(Mg.alpha(color, 0.16f), 9f)
-                addView(
-                    View(context).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) } },
-                    FrameLayout.LayoutParams(dp(10), dp(10), Gravity.CENTER),
-                )
-            }, LinearLayout.LayoutParams(dp(28), dp(28)))
-            addView(
-                label(highlighted(if (isIncome) "Tipo: " else "Categoría: ", name, Mg.INK), 13f, Mg.INK2).apply {
+    /** Lo que pasó, como lo dice la app de origen: «Yapeaste», «Plineaste», «Pagaste», «Recibiste». */
+    private fun headline() = when {
+        isIncome -> "Recibiste"
+        provider == "yape" -> "Yapeaste"
+        provider == "plin" -> "Plineaste"
+        else -> "Pagaste"
+    }
+
+    /** Iniciales del nombre («Ana Pérez» → «AP»). */
+    private fun initials(name: String): String {
+        val words = name.split(Regex("\\s+")).filter { w -> w.firstOrNull()?.isLetter() == true }
+        return words.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
+    }
+
+    private val paysPeople get() = provider in setOf("yape", "plin", "lemon", "transferencia")
+
+    /** A quién se pagó (o de quién llegó): iniciales, nombre y, si la constancia lo trae, el celular oculto. */
+    private fun peerRow(): View {
+        val name = NativeQueue.displayName(this, merchant)
+        return row().apply {
+            addView(label(initials(name), 13f, if (paysPeople) Mg.ACC2 else Mg.INK, 700).apply {
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(if (paysPeople) Mg.ACC_SOFT else Mg.SOFT)
+                }
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(dp(38), dp(38)))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                // «a» y «de» en gris, el nombre en blanco y negrita.
+                addView(label(highlighted(if (isIncome) "de " else "a ", name, Mg.INK), 15f, Mg.INK2).apply {
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
-                },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) },
-            )
-            addView(label("Cambiar ›", 12.5f, Mg.ACC2, 600))
+                })
+                phone?.let {
+                    addView(spacer(3))
+                    addView(label("Celular $it", 12.5f, Mg.INK2).apply { contentDescription = "Celular terminado en ${it.takeLast(3)}" })
+                }
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(11) })
         }
+    }
+
+    /** Un dato de la constancia: etiqueta pequeña y valor. */
+    private fun detail(title: String, value: String, valueDot: Int? = null, mono: Boolean = false) =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(label(title, 11f, Mg.INK2))
+            addView(spacer(3))
+            addView(row().apply {
+                if (valueDot != null) {
+                    addView(dot(valueDot, 7))
+                    addView(spacer(1), LinearLayout.LayoutParams(dp(6), 1))
+                }
+                addView(label(value, 13f, Mg.INK, 600).apply {
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    if (mono) {
+                        typeface = Typeface.MONOSPACE
+                        letterSpacing = 0.02f
+                    }
+                })
+            })
+        }
+
+    /** Color del punto del destino («Plin», «Yape»…). */
+    private fun destinationColor(name: String) = when {
+        name.contains("plin", ignoreCase = true) -> Mg.source("plin")
+        name.contains("yape", ignoreCase = true) -> Mg.source("yape")
+        else -> Mg.INK3
+    }
+
+    /**
+     * Recuadro con los datos de la constancia: destino, fecha y hora, n.º de operación. Lo que el
+     * aviso no trae no se muestra; la fecha siempre está (la de la constancia o la de ahora).
+     */
+    private fun detailsBox(): View {
+        val cells = mutableListOf<View>()
+        destination?.let { cells.add(detail("Destino", it, destinationColor(it))) }
+        cells.add(detail("Fecha y hora", ReceiptDetails.formatWhen(paidAt)))
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(Mg.SOFT, 14f)
+        }
+        // Dos por fila; el número de operación, largo, va en su propia fila.
+        cells.chunked(2).forEachIndexed { i, pair ->
+            if (i > 0) box.addView(spacer(10))
+            box.addView(row(Gravity.TOP).apply {
+                pair.forEach { addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)) }
+                if (pair.size == 1 && cells.size > 1) addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            })
+        }
+        operation?.let {
+            box.addView(spacer(10))
+            box.addView(detail("N.º de operación", it, mono = true))
+        }
+        return box
+    }
+
+    private val chipViews = mutableListOf<Pair<String, TextView>>()
+
+    private fun styleChip(chip: TextView, selected: Boolean) {
+        chip.setTextColor(if (selected) Mg.ACC2 else Mg.INK)
+        chip.background = pressable(
+            rounded(if (selected) Mg.ACC_SOFT else Mg.SOFT, 999f, if (selected) Mg.ACC_LINE else Mg.LINE),
+            0x22FFFFFF,
+        )
+        chip.isSelected = selected
+    }
+
+    private fun chip(text: String, onClick: () -> Unit) = label(text, 12.5f, Mg.INK, 600).apply {
+        gravity = Gravity.CENTER
+        maxLines = 1
+        isClickable = true
+        isFocusable = true
+        setPadding(dp(12), 0, dp(12), 0)
+        setOnClickListener {
+            performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            onClick()
+        }
+    }
+
+    /**
+     * La categoría se elige con un toque: primero la sugerida y luego las demás. «Más ›» abre el
+     * pago en la app (ahí están también las categorías propias).
+     */
+    private fun categoryChips(): View {
+        chipViews.clear()
+        val all = if (isIncome) listOf("transferenciaRecibida", "sueldo", "venta", "otrosIngresos")
+        else listOf("alimentacion", "transporte", "compras", "servicios", "entretenimiento", "otros")
+        val ordered = listOf(category) + all.filter { it != category }
+        val strip = row().apply { clipToPadding = false }
+        ordered.forEachIndexed { i, id ->
+            val c = chip(ReaderRules.categoryLabel(id)) { pickCategory(id) }
+            styleChip(c, id == category)
+            chipViews.add(id to c)
+            strip.addView(c, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)).apply {
+                if (i > 0) marginStart = dp(6)
+            })
+        }
+        strip.addView(chip("Más ›") { openEdit() }.apply { styleChip(this, false); setTextColor(Mg.ACC2) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)).apply { marginStart = dp(6) })
+        return android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(strip)
+        }
+    }
+
+    /** Cambia la categoría del pago pendiente; vale aunque luego se deslice la ventana. */
+    private fun pickCategory(id: String) {
+        if (id == category) return
+        category = id
+        chipViews.forEach { (cid, view) -> styleChip(view, cid == id) }
+        if (ref.isNotEmpty()) NativeQueue.enqueueAction(this, "category", ref, category = id)
     }
 
     /** Aviso verde de los ingresos: no se guardan hasta que el usuario lo confirme. */
@@ -324,20 +470,23 @@ class OverlayService : Service() {
             contentDescription = if (isIncome) "Ingreso detectado" else "Gasto detectado"
         }
 
-        // Encabezado: punto del color de la fuente, «Yape · 14:05» y el tipo.
-        val sourceColor = Mg.source(provider)
-        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        // Asa: la ventana se quita deslizándola hacia arriba.
+        card.addView(View(this).apply { background = rounded(Mg.LINE, 2f) },
+            LinearLayout.LayoutParams(dp(32), dp(4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(10) })
+
+        // Encabezado: punto del color de la fuente, «Yape · Yapeaste» y el tipo.
         card.addView(row().apply {
-            addView(View(context).apply {
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(sourceColor) }
-            }, LinearLayout.LayoutParams(dp(8), dp(8)))
+            addView(dot(Mg.source(provider), 8))
             addView(
-                label("${sourceName()} · $time", 12.5f, Mg.INK2, 600),
+                label("${sourceName()} · ${headline()}", 12.5f, Mg.INK2, 600).apply {
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) },
             )
             addView(kindChip())
         })
-        card.addView(spacer(12))
+        card.addView(spacer(10))
 
         // Monto grande
         val amountColor = if (isIncome) Mg.UP else Mg.INK
@@ -346,22 +495,16 @@ class OverlayService : Service() {
             fontFeatureSettings = "tnum"
             contentDescription = String.format(Locale.US, "%s%,.2f soles", if (isIncome) "más " else "", amount)
         })
+        card.addView(spacer(10))
+
+        card.addView(peerRow())
+        card.addView(spacer(12))
+        card.addView(detailsBox())
+        card.addView(spacer(12))
+
+        card.addView(label(if (isIncome) "Tipo" else "Categoría", 11.5f, Mg.INK2, 500))
         card.addView(spacer(6))
-
-        // Destinatario / comercio (una sola línea)
-        card.addView(
-            label(
-                highlighted(if (isIncome) "de " else "a ", NativeQueue.displayName(this, merchant), Mg.INK),
-                14.5f,
-                Mg.INK2,
-            ).apply {
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            },
-        )
-        card.addView(spacer(14))
-
-        card.addView(categoryRow())
+        card.addView(categoryChips())
         card.addView(spacer(12))
 
         if (isIncome) {
@@ -386,17 +529,11 @@ class OverlayService : Service() {
         })
         card.addView(spacer(10))
 
-        // Pie: qué hace el gesto y la marca, como en la app.
-        card.addView(row().apply {
-            addView(
-                label("Desliza arriba para verlo luego", 11f, Mg.INK3).apply {
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                },
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-            )
-            addView(label("MiGasto · Detección", 11f, Mg.INK3, 500).apply { setPadding(dp(8), 0, 0, 0) })
-        })
+        // Pie: qué hace el gesto.
+        card.addView(label("Desliza arriba para verlo luego", 11f, Mg.INK3).apply {
+            gravity = Gravity.CENTER
+            maxLines = 1
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
         val root = FrameLayout(this).apply {
             setPadding(dp(14), 0, dp(14), dp(16))
@@ -492,15 +629,16 @@ class OverlayService : Service() {
     }
 
     /**
-     * "Editar" / "Cambiar": el pago queda pendiente y se abre la app para revisarlo en
-     * Movimientos > Por confirmar.
+     * «Editar» / «Más ›»: el pago queda pendiente y se abre en la app, en su detalle, para
+     * revisarlo o cambiarlo.
      */
     private fun openEdit() {
         MyAccessibilityService.notifyFlutterSaved()
-        val openIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        try {
+            startActivity(PaymentNotifier.movementIntent(this, ref))
+        } catch (e: Exception) {
+            // Sin poder abrir la app desde aquí: el pago sigue en Movimientos > Por confirmar.
         }
-        if (openIntent != null) startActivity(openIntent)
         close()
     }
 
