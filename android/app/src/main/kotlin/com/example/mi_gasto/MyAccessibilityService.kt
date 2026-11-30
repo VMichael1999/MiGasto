@@ -120,7 +120,7 @@ class MyAccessibilityService : AccessibilityService() {
                 deliverRecovered(context, result, text.take(MAX_SCREEN_TEXT), recoveredAt ?: System.currentTimeMillis())
                 return
             }
-            deliver(context, result, text.take(MAX_SCREEN_TEXT))
+            deliver(context, result, text.take(MAX_SCREEN_TEXT), overlayHidden = origin == ORIGIN_SCREEN)
         }
 
         /**
@@ -157,9 +157,14 @@ class MyAccessibilityService : AccessibilityService() {
             else -> "accesibilidad"
         }
 
-        private fun deliver(context: Context, result: ParseResult, rawText: String) {
+        /**
+         * [overlayHidden]: el pago se leyó de la pantalla de Yape o del banco, que esconden las
+         * ventanas flotantes de otras apps mientras están abiertos (HIDE_NON_SYSTEM_OVERLAY_WINDOWS).
+         * La ventana recién se veía al salir de la app; el aviso, en cambio, sale encima al instante.
+         */
+        private fun deliver(context: Context, result: ParseResult, rawText: String, overlayHidden: Boolean = false) {
             // Con el teléfono en uso y desbloqueado se muestra la ventana flotante.
-            val overlay = PaymentNotifier.canShowOverlay(context)
+            val overlay = !overlayHidden && PaymentNotifier.canShowOverlay(context)
             Log.d(TAG, "ventana flotante posible: $overlay")
             if (overlay) {
                 val category = ReaderRules.get(context)?.classify(
@@ -281,8 +286,7 @@ class MyAccessibilityService : AccessibilityService() {
         // El monto de la constancia de Yape no trae el «S/» en el texto: ver ScreenText.
         val text = ScreenText.of(node.text?.toString(), node.contentDescription?.toString())
         if (!text.isNullOrBlank()) {
-            if (out.isNotEmpty()) out.append(' ')
-            out.append(text)
+            ScreenText.append(out, text)
         }
         for (i in 0 until node.childCount) {
             val child = node.getChild(i)
