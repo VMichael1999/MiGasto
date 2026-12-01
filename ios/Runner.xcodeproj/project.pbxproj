@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -12,10 +12,6 @@
 		0E3A9D957A94A866A2D70F38 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D57A203F7B830AC274DF083B /* Pods_RunnerTests.framework */; };
 		12186513B2C8755B268E6675 /* PaymentReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BFEAFD359810BC55F86ABE6 /* PaymentReader.swift */; };
 		140DC58EE159210D3EFCA364 /* MiGastoWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6D451A60C27AD64AD793877 /* MiGastoWidgets.swift */; };
-		7A1E0C5D2F4B8A9C6E3D1F12 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F11 /* Assets.xcassets */; };
-		7A1E0C5D2F4B8A9C6E3D1F22 /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F21 /* Inter-Medium.ttf */; };
-		7A1E0C5D2F4B8A9C6E3D1F24 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F23 /* Inter-SemiBold.ttf */; };
-		7A1E0C5D2F4B8A9C6E3D1F26 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F25 /* Inter-Bold.ttf */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
@@ -26,6 +22,12 @@
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
+		7A1E0C5D2F4B8A9C6E3D1F02 /* WalletPaymentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F01 /* WalletPaymentTests.swift */; };
+		7A1E0C5D2F4B8A9C6E3D1F04 /* ReceiptReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F03 /* ReceiptReaderTests.swift */; };
+		7A1E0C5D2F4B8A9C6E3D1F12 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F11 /* Assets.xcassets */; };
+		7A1E0C5D2F4B8A9C6E3D1F22 /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F21 /* Inter-Medium.ttf */; };
+		7A1E0C5D2F4B8A9C6E3D1F24 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F23 /* Inter-SemiBold.ttf */; };
+		7A1E0C5D2F4B8A9C6E3D1F26 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F25 /* Inter-Bold.ttf */; };
 		7CD6422C0CCCA6BF2FB447AA /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5457C08D82AB54716319E618 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		973184DF0C54F942484B7D66 /* RegistrarAvisoIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC7C9B0E35C5187F611EDE6B /* RegistrarAvisoIntent.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
@@ -34,8 +36,6 @@
 		A10838BA4047302181EFA021 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 03F0609F291F7129926ADE9E /* Foundation.framework */; };
 		D116A3AA6B903472B8E0D5B2 /* RegistrarMovimientoIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23B64F05F15A38ABCC8842E0 /* RegistrarMovimientoIntent.swift */; };
 		DF1F5563962BF990B7F36C98 /* AvisoReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C112AB364ABF3149FE1C2460 /* AvisoReaderTests.swift */; };
-		7A1E0C5D2F4B8A9C6E3D1F02 /* WalletPaymentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F01 /* WalletPaymentTests.swift */; };
-		7A1E0C5D2F4B8A9C6E3D1F04 /* ReceiptReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1E0C5D2F4B8A9C6E3D1F03 /* ReceiptReaderTests.swift */; };
 		E8E17ADF2E2EB76343CFE381 /* WidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8C5E26BF7827F8CD334ADDD9 /* WidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EBCFF98D6A4764925A0253AF /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 71D5FADB33E494AF2E9E8084 /* Pods_Runner.framework */; };
 		ED3C152B07319E6B0CB269C2 /* reader_rules.json in Resources */ = {isa = PBXBuildFile; fileRef = 8C89DEC9FCA0066E4161891C /* reader_rules.json */; };
@@ -113,12 +113,19 @@
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
+		7A1E0C5D2F4B8A9C6E3D1F01 /* WalletPaymentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WalletPaymentTests.swift; sourceTree = "<group>"; };
+		7A1E0C5D2F4B8A9C6E3D1F03 /* ReceiptReaderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReceiptReaderTests.swift; sourceTree = "<group>"; };
+		7A1E0C5D2F4B8A9C6E3D1F11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7A1E0C5D2F4B8A9C6E3D1F13 /* WidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WidgetExtension.entitlements; sourceTree = "<group>"; };
+		7A1E0C5D2F4B8A9C6E3D1F21 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Medium.ttf"; sourceTree = "<group>"; };
+		7A1E0C5D2F4B8A9C6E3D1F23 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-SemiBold.ttf"; sourceTree = "<group>"; };
+		7A1E0C5D2F4B8A9C6E3D1F25 /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Bold.ttf"; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
-		7CF61C5D9210A8F9316B0FB5 /* category_rules.json */ = {isa = PBXFileReference; includeInIndex = 1; name = category_rules.json; path = ../assets/category_rules.json; sourceTree = "<group>"; };
+		7CF61C5D9210A8F9316B0FB5 /* category_rules.json */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json; name = category_rules.json; path = ../assets/category_rules.json; sourceTree = "<group>"; };
 		8294AAC629ECD24344669618 /* ShareExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ShareExtension.entitlements; sourceTree = "<group>"; };
 		8C34F2570ED00336E0A5C06B /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		8C5E26BF7827F8CD334ADDD9 /* WidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		8C89DEC9FCA0066E4161891C /* reader_rules.json */ = {isa = PBXFileReference; includeInIndex = 1; name = reader_rules.json; path = ../assets/reader_rules.json; sourceTree = "<group>"; };
+		8C89DEC9FCA0066E4161891C /* reader_rules.json */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json; name = reader_rules.json; path = ../assets/reader_rules.json; sourceTree = "<group>"; };
 		905E0F039B40EAAD33D095A0 /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
@@ -132,17 +139,10 @@
 		BC1C1DAB97C46B4096A37564 /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		BC7C9B0E35C5187F611EDE6B /* RegistrarAvisoIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RegistrarAvisoIntent.swift; sourceTree = "<group>"; };
 		C112AB364ABF3149FE1C2460 /* AvisoReaderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AvisoReaderTests.swift; sourceTree = "<group>"; };
-		7A1E0C5D2F4B8A9C6E3D1F01 /* WalletPaymentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WalletPaymentTests.swift; sourceTree = "<group>"; };
-		7A1E0C5D2F4B8A9C6E3D1F03 /* ReceiptReaderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReceiptReaderTests.swift; sourceTree = "<group>"; };
 		D57A203F7B830AC274DF083B /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA20AA977E2373E2C99E3377 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		E078941DA9CCEAFA7B4118F9 /* ShareView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareView.swift; sourceTree = "<group>"; };
 		F6D451A60C27AD64AD793877 /* MiGastoWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MiGastoWidgets.swift; sourceTree = "<group>"; };
-		7A1E0C5D2F4B8A9C6E3D1F11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		7A1E0C5D2F4B8A9C6E3D1F21 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Inter-Medium.ttf; sourceTree = "<group>"; };
-		7A1E0C5D2F4B8A9C6E3D1F23 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Inter-SemiBold.ttf; sourceTree = "<group>"; };
-		7A1E0C5D2F4B8A9C6E3D1F25 /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Inter-Bold.ttf; sourceTree = "<group>"; };
-		7A1E0C5D2F4B8A9C6E3D1F13 /* WidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WidgetExtension.entitlements; sourceTree = "<group>"; };
 		F7DEC4AEE435C9254D89C4BF /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -221,6 +221,16 @@
 			name = iOS;
 			sourceTree = "<group>";
 		};
+		7A1E0C5D2F4B8A9C6E3D1F20 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				7A1E0C5D2F4B8A9C6E3D1F21 /* Inter-Medium.ttf */,
+				7A1E0C5D2F4B8A9C6E3D1F23 /* Inter-SemiBold.ttf */,
+				7A1E0C5D2F4B8A9C6E3D1F25 /* Inter-Bold.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
 		9740EEB11CF90186004384FC /* Flutter */ = {
 			isa = PBXGroup;
 			children = (
@@ -289,18 +299,7 @@
 				DA20AA977E2373E2C99E3377 /* Info.plist */,
 				8294AAC629ECD24344669618 /* ShareExtension.entitlements */,
 			);
-			name = ShareExtension;
 			path = ShareExtension;
-			sourceTree = "<group>";
-		};
-		7A1E0C5D2F4B8A9C6E3D1F20 /* Fonts */ = {
-			isa = PBXGroup;
-			children = (
-				7A1E0C5D2F4B8A9C6E3D1F21 /* Inter-Medium.ttf */,
-				7A1E0C5D2F4B8A9C6E3D1F23 /* Inter-SemiBold.ttf */,
-				7A1E0C5D2F4B8A9C6E3D1F25 /* Inter-Bold.ttf */,
-			);
-			path = Fonts;
 			sourceTree = "<group>";
 		};
 		E3F4D91B3BC26A0F9F868A42 /* WidgetExtension */ = {
@@ -312,7 +311,6 @@
 				7A1E0C5D2F4B8A9C6E3D1F13 /* WidgetExtension.entitlements */,
 				07AB7E1B03F883E178857BFE /* Info.plist */,
 			);
-			name = WidgetExtension;
 			path = WidgetExtension;
 			sourceTree = "<group>";
 		};
@@ -326,7 +324,6 @@
 				56E468E2E3E8B27BAEED2E35 /* Pods-RunnerTests.release.xcconfig */,
 				8C34F2570ED00336E0A5C06B /* Pods-RunnerTests.profile.xcconfig */,
 			);
-			name = Pods;
 			path = Pods;
 			sourceTree = "<group>";
 		};
@@ -761,6 +758,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -783,6 +781,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.migasto.co.RunnerTests;
@@ -801,6 +800,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.migasto.co.RunnerTests;
@@ -817,6 +817,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.migasto.co.RunnerTests;
@@ -830,10 +831,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = WidgetExtension/WidgetExtension.entitlements;
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				FLUTTER_BUILD_NAME = 1.0.0;
 				FLUTTER_BUILD_NUMBER = 1;
 				GENERATE_INFOPLIST_FILE = NO;
-				CODE_SIGN_ENTITLEMENTS = WidgetExtension/WidgetExtension.entitlements;
 				INFOPLIST_FILE = WidgetExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -969,6 +971,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -993,6 +996,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -1013,6 +1017,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FLUTTER_BUILD_NAME = 1.0.0;
 				FLUTTER_BUILD_NUMBER = 1;
@@ -1038,6 +1043,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FLUTTER_BUILD_NAME = 1.0.0;
 				FLUTTER_BUILD_NUMBER = 1;
@@ -1063,10 +1069,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = WidgetExtension/WidgetExtension.entitlements;
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				FLUTTER_BUILD_NAME = 1.0.0;
 				FLUTTER_BUILD_NUMBER = 1;
 				GENERATE_INFOPLIST_FILE = NO;
-				CODE_SIGN_ENTITLEMENTS = WidgetExtension/WidgetExtension.entitlements;
 				INFOPLIST_FILE = WidgetExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1089,6 +1096,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FLUTTER_BUILD_NAME = 1.0.0;
 				FLUTTER_BUILD_NUMBER = 1;
@@ -1114,10 +1122,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = WidgetExtension/WidgetExtension.entitlements;
+				DEVELOPMENT_TEAM = 2FD7VGN9GZ;
 				FLUTTER_BUILD_NAME = 1.0.0;
 				FLUTTER_BUILD_NUMBER = 1;
 				GENERATE_INFOPLIST_FILE = NO;
-				CODE_SIGN_ENTITLEMENTS = WidgetExtension/WidgetExtension.entitlements;
 				INFOPLIST_FILE = WidgetExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
