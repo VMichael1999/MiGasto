@@ -27,8 +27,6 @@ class _FakePermissions extends PermissionsChecker {
   Future<bool> isPostNotificationsGranted() async => true;
   @override
   Future<bool> isBatteryUnrestricted() async => true;
-  @override
-  Future<bool> isAccessibilityEnabled() async => true;
 }
 
 void main() {

@@ -1378,10 +1378,8 @@ class _SetupBanner extends ConsumerWidget {
         final app = status.hiddenApp.isEmpty ? 'tus apps de pago' : status.hiddenApp;
         final cuantos = status.hiddenCount == 1 ? 'Un aviso' : '${status.hiddenCount} avisos';
         title = 'Android ocultó avisos de $app';
-        body = status.accessibilityOn
-            ? '$cuantos llegaron ocultos con el teléfono bloqueado (Android protege los que parecen traer un código) y MiGasto no pudo leerlos. Revisa en $app si falta registrar algún pago.'
-            : '$cuantos llegaron ocultos (Android protege los que parecen traer un código) y MiGasto no pudo leerlos. Activa «Lectura de pantalla»: así los lee con el teléfono desbloqueado.';
-        action = status.accessibilityOn ? 'Entendido' : 'Activar';
+        body = '$cuantos llegaron ocultos (Android protege los que parecen traer un código) y MiGasto no pudo leerlos. Revisa en $app si falta algún pago: puedes compartirle la captura a MiGasto.';
+        action = 'Entendido';
     }
 
     Future<void> dismiss() async {
@@ -1408,11 +1406,7 @@ class _SetupBanner extends ConsumerWidget {
         case SetupIssue.bateriaRestringida:
           await permissions.openBatterySettings();
         case SetupIssue.avisosOcultos:
-          if (ref.read(setupStatusProvider).accessibilityOn) {
-            await dismiss();
-          } else if (context.mounted) {
-            await openReadingWithDisclosure(context, ref, ReadingKind.pantalla);
-          }
+          await dismiss();
       }
     }
 

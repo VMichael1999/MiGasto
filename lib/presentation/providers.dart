@@ -841,23 +841,6 @@ class PermissionsChecker {
 
   PermissionsChecker(this._channel);
 
-  Future<bool> isAccessibilityEnabled() async {
-    try {
-      final bool? result = await _channel.invokeMethod('isAccessibilityServiceEnabled');
-      return result ?? false;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<void> openAccessibilitySettings() async {
-    try {
-      await _channel.invokeMethod('openAccessibilitySettings');
-    } catch (_) {
-      // Ignore
-    }
-  }
-
   /// Acceso a notificaciones: la vía principal para leer los pagos.
   Future<bool> isNotificationListenerEnabled() async {
     try {
@@ -1086,7 +1069,6 @@ class SetupStatus {
     this.notificationsOn = true,
     this.batteryUnrestricted = true,
     this.alertsOn = true,
-    this.accessibilityOn = false,
     this.hiddenCount = 0,
     this.hiddenLastAt,
     this.hiddenApp = '',
@@ -1095,9 +1077,6 @@ class SetupStatus {
   final bool notificationsOn;
   final bool batteryUnrestricted;
   final bool alertsOn;
-
-  /// «Lectura de pantalla» (Accesibilidad) activa.
-  final bool accessibilityOn;
 
   /// Avisos que Android ocultó y que MiGasto no pudo leer (los anota el código nativo).
   final int hiddenCount;
@@ -1142,14 +1121,12 @@ class SetupStatusNotifier extends StateNotifier<SetupStatus> with WidgetsBinding
     final notifications = await _permissions.isNotificationListenerEnabled();
     final battery = await _permissions.isBatteryUnrestricted();
     final alerts = await _permissions.isPostNotificationsGranted();
-    final accessibility = await _permissions.isAccessibilityEnabled();
     final hidden = await _readHidden();
     if (!mounted) return;
     state = SetupStatus(
       notificationsOn: notifications,
       batteryUnrestricted: battery,
       alertsOn: alerts,
-      accessibilityOn: accessibility,
       hiddenCount: hidden.count,
       hiddenLastAt: hidden.last,
       hiddenApp: hidden.app,

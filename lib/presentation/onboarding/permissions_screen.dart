@@ -269,7 +269,7 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen>
           ),
           if (_isAndroid) ...[
             line('Lee: ',
-                'las notificaciones y la pantalla de Yape, Plin y Google Wallet, solo para detectar el monto, el comercio y si el dinero entra o sale.'),
+                'las notificaciones de Yape, Plin y Google Wallet, solo para detectar el monto, el comercio y si el dinero entra o sale.'),
             line('No lee: ', 'tus mensajes, fotos, contactos ni otras apps.'),
           ],
           line('Dónde se guarda: ',

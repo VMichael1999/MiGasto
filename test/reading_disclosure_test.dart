@@ -12,8 +12,6 @@ class _FakePermissions extends PermissionsChecker {
 
   @override
   Future<void> openNotificationListenerSettings() async => calls.add('notificaciones');
-  @override
-  Future<void> openAccessibilitySettings() async => calls.add('pantalla');
 }
 
 /// El aviso destacado que pide Google Play antes de activar cada lectura.
@@ -45,20 +43,6 @@ void main() {
     ));
   }
 
-  testWidgets('la lectura de pantalla explica qué lee antes de abrir los ajustes', (tester) async {
-    await pumpButton(tester, ReadingKind.pantalla);
-    await tester.tap(find.text('Activar'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('MiGasto leerá la pantalla de tus apps de pago'), findsOneWidget);
-    expect(find.textContaining('No es una herramienta de accesibilidad'), findsOneWidget);
-    expect(permissions.calls, isEmpty);
-
-    await tester.tap(find.text('Aceptar y activar'));
-    await tester.pumpAndSettle();
-    expect(permissions.calls, ['pantalla']);
-    expect(prefs.getBool(consentKey(ReadingKind.pantalla)), isTrue);
-  });
 
   testWidgets('«Ahora no» no abre nada ni guarda el consentimiento', (tester) async {
     await pumpButton(tester, ReadingKind.notificaciones);

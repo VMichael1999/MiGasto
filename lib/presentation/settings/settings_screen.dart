@@ -47,7 +47,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen>
     with WidgetsBindingObserver {
   bool _notificationsOn = false;
-  bool _screenOn = false;
   bool _batteryOn = false;
   bool _alertsOn = false;
   bool _overlayOn = false;
@@ -93,7 +92,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     if (!_isAndroid) return;
     final permissions = ref.read(permissionsCheckerProvider);
     final notifications = await permissions.isNotificationListenerEnabled();
-    final screen = await permissions.isAccessibilityEnabled();
     final battery = await permissions.isBatteryUnrestricted();
     final alerts = await permissions.isPostNotificationsGranted();
     final overlay = await permissions.isOverlayGranted();
@@ -108,7 +106,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       _alertsOn = alerts;
       _batteryOn = battery;
       _notificationsOn = notifications;
-      _screenOn = screen;
       _overlayOn = overlay;
     });
   }
@@ -527,13 +524,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         ),
         _buildDivider(),
         _buildRow(
-          icon: Icons.touch_app_outlined,
-          title: 'Lectura de pantalla',
-          tag: _screenOn ? _tagOn : _tagOff,
-          onTap: () => openReadingWithDisclosure(context, ref, ReadingKind.pantalla),
-        ),
-        _buildDivider(),
-        _buildRow(
           icon: Icons.notifications_none_outlined,
           title: 'Avisos de pagos',
           tag: _alertsOn ? _tagOn : _tagOff,
@@ -564,7 +554,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           ),
           _buildDivider(),
         ],
-        if (_maybeRestricted && (!_notificationsOn || !_screenOn)) ...[
+        if (_maybeRestricted && !_notificationsOn) ...[
           _buildRow(
             icon: Icons.lock_open_rounded,
             title: 'Permitir ajustes restringidos',

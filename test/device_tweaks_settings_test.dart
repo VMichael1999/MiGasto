@@ -12,23 +12,21 @@ import 'package:mi_gasto/presentation/settings/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakePermissions extends PermissionsChecker {
-  _FakePermissions({this.vendor, this.restricted = false, this.screen = true})
+  _FakePermissions({this.vendor, this.restricted = false, this.notifications = true})
       : super(const MethodChannel('test/permissions'));
   final String? vendor;
   final bool restricted;
-  final bool screen;
+  final bool notifications;
   final calls = <String>[];
 
   @override
-  Future<bool> isNotificationListenerEnabled() async => true;
+  Future<bool> isNotificationListenerEnabled() async => notifications;
   @override
   Future<bool> isOverlayGranted() async => true;
   @override
   Future<bool> isPostNotificationsGranted() async => true;
   @override
   Future<bool> isBatteryUnrestricted() async => true;
-  @override
-  Future<bool> isAccessibilityEnabled() async => screen;
   @override
   Future<String?> autostartVendor() async => vendor;
   @override
@@ -83,7 +81,7 @@ void main() {
   });
 
   testWidgets('instalada desde un archivo y con una lectura apagada, explica los ajustes restringidos', (tester) async {
-    final p = await pump(tester, _FakePermissions(restricted: true, screen: false));
+    final p = await pump(tester, _FakePermissions(restricted: true, notifications: false));
     expect(find.text('Permitir ajustes restringidos'), findsOneWidget);
     await tester.tap(find.text('Permitir ajustes restringidos'));
     await tester.pump();
@@ -91,19 +89,21 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('con las dos lecturas activas ya no hace falta', (tester) async {
+  testWidgets('con la lectura de notificaciones activa ya no hace falta', (tester) async {
     await pump(tester, _FakePermissions(restricted: true));
     expect(find.text('Permitir ajustes restringidos'), findsNothing);
     debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('cada lectura dice «Encendido» o «Apagado», no «Activo» y «Activar»', (tester) async {
-    await pump(tester, _FakePermissions(screen: false));
-    // Notificaciones, avisos, ventana flotante y batería encendidas; la pantalla, apagada.
-    expect(find.text('Encendido'), findsNWidgets(4));
+    await pump(tester, _FakePermissions(notifications: false));
+    // Avisos, ventana flotante y batería encendidas; las notificaciones, apagadas.
+    expect(find.text('Encendido'), findsNWidgets(3));
     expect(find.text('Apagado'), findsOneWidget);
     expect(find.text('Activo'), findsNothing);
     expect(find.text('Activar'), findsNothing);
+    // La lectura de pantalla (Accesibilidad) ya no existe: Play Protect y Yape la marcaban.
+    expect(find.text('Lectura de pantalla'), findsNothing);
     debugDefaultTargetPlatformOverride = null;
   });
 }
