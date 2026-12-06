@@ -26,7 +26,7 @@ MiGasto registra tus gastos e ingresos. Esta política explica qué datos usa la
 Para detectar pagos solos, MiGasto usa dos permisos de Android. Los dos son opcionales: sin ellos la app funciona con registro manual.
 
 - **Acceso a notificaciones.** Lee las notificaciones de **Yape**, **Plin** (dentro de las apps de los bancos) y **Google Wallet**, para detectar el monto, la persona o el comercio y si el dinero entra o sale. Las notificaciones de cualquier otra app se ignoran en el momento: no se leen, no se guardan.
-- **Servicio de accesibilidad.** Solo escucha las apps de Yape, Plin y Google Wallet. Lee el texto de la pantalla de **constancia** de Yape cuando tú envías o pagas, porque Yape no manda notificación al que paga. No toca nada en la pantalla ni escribe por ti.
+- **No usa el servicio de accesibilidad.** MiGasto no lee la pantalla de ninguna app. Un pago que envías por Yape (Yape no avisa al que paga) se registra a mano o compartiéndole a MiGasto la captura de la constancia: el texto se lee en tu teléfono y la imagen no se guarda.
 
 En ambos casos **no lee** tus mensajes, fotos, contactos, contraseñas ni otras apps, y lo leído se procesa en tu teléfono sin enviarse a ningún servidor. Del texto leído se guarda solo lo necesario para el movimiento (incluido el "texto original"). Puedes apagar cualquiera de los dos permisos cuando quieras en Ajustes del teléfono.
 
@@ -40,7 +40,7 @@ iOS no permite leer las notificaciones de otras apps. En iPhone, MiGasto recibe 
 
 ## Avisos que Android oculta
 
-En Android 15 o más, el sistema oculta a MiGasto el contenido de los avisos que parecen traer un código. MiGasto no puede leerlos por el acceso a notificaciones; si activaste la lectura de pantalla, la recibe por la Accesibilidad con el teléfono desbloqueado. Cuando no logra leerlos, solo anota cuántos fueron, a qué hora y de qué app, para avisarte.
+En Android 15 o más, el sistema oculta a MiGasto el contenido de los avisos que parecen traer un código. MiGasto no puede leerlos. Cuando no logra leerlos, solo anota cuántos fueron, a qué hora y de qué app, para avisarte.
 
 ## Tipo de cambio
 

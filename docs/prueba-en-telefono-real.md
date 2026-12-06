@@ -1,5 +1,9 @@
 # Prueba en un teléfono real (Android)
 
+> **Diciembre de 2026:** la «Lectura de pantalla» (Accesibilidad) se quitó de la app porque Play
+> Protect y Yape la marcaban como maliciosa. Los casos que la usan (1.1, 1.2, 2.4 y 3.2–3.3) ya no
+> aplican: un yape enviado se registra compartiendo la captura de la constancia.
+
 Lo que el emulador no puede comprobar: notificaciones de verdad de Yape y los bancos, Android 15
 ocultando avisos, la batería y el «inicio automático» de cada marca. Cada caso dice qué hacer y qué
 debería pasar. Anota el modelo del teléfono, la versión de Android (Ajustes > Acerca del teléfono) y
