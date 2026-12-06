@@ -191,7 +191,10 @@ enum WalletPayment {
     /// «S/ 25.50 · Tambo · Visa BBVA ···4821».
     static func body(for item: [String: Any]) -> String {
         let amount = item["amount"] as? Double ?? 0
-        if amount <= 0 { return "No pude leer el monto. Ábrelo en MiGasto para completarlo." }
+        // Casi siempre es el atajo: falta poner «Entrada de atajo › Monto» en el campo Monto.
+        if amount <= 0 {
+            return "Llegó sin monto: complétalo en MiGasto. En el atajo, pon «Entrada de atajo › Monto» en el campo Monto."
+        }
         return [String(format: "S/ %.2f", amount), item["peer"] as? String ?? "", item["card"] as? String ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }

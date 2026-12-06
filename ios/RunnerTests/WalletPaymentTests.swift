@@ -40,6 +40,8 @@ final class WalletPaymentTests: XCTestCase {
         XCTAssertEqual(i["confirmed"] as? Bool, false)
         XCTAssertEqual(i["rawText"] as? String, "Apple Pay: Tambo")
         XCTAssertEqual(WalletPayment.title(for: i), "Pago con Apple Pay por completar")
+        // El aviso dice cómo arreglar el atajo: casi siempre falta el campo Monto.
+        XCTAssertTrue(WalletPayment.body(for: i).contains("Entrada de atajo › Monto"))
     }
 
     func testSinComercioUsaUnNombreGenerico() {
