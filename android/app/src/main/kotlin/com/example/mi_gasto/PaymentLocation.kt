@@ -113,6 +113,6 @@ object PaymentLocation {
             context, ref, location.latitude, location.longitude,
             if (location.hasAccuracy()) location.accuracy.toDouble() else null,
         )
-        Handler(Looper.getMainLooper()).post { MyAccessibilityService.notifyFlutterSaved() }
+        Handler(Looper.getMainLooper()).post { PaymentInbox.notifyFlutterSaved() }
     }
 }

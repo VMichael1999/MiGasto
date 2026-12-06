@@ -98,7 +98,7 @@ object PaymentNotifier {
      * Android ocultó el contenido de un aviso de [appLabel] (Android 15 o más, avisos que parecen
      * traer un código) y MiGasto no pudo leerlo: puede ser un pago que no quedó registrado.
      */
-    fun notifyHidden(context: Context, appLabel: String, accessibilityOn: Boolean) {
+    fun notifyHidden(context: Context, appLabel: String) {
         if (!canNotify(context)) return
         ensureChannels(context)
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
@@ -107,11 +107,7 @@ object PaymentNotifier {
         val contentIntent = open?.let {
             PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
-        val text = if (accessibilityOn) {
-            "Puede ser un pago. Revísalo en $appLabel y, si falta, regístralo con el botón +."
-        } else {
-            "Puede ser un pago. Con «Lectura de pantalla» activa, MiGasto lo lee aunque Android lo oculte."
-        }
+        val text = "Puede ser un pago. Revísalo en $appLabel y, si falta, compártele la captura a MiGasto o regístralo con el botón +."
         val builder = NotificationCompat.Builder(context, CHANNEL_DETECTED)
             .setSmallIcon(R.drawable.ic_stat_boleta)
             .setContentTitle("Android ocultó un aviso de $appLabel")

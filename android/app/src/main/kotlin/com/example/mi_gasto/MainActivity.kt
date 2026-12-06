@@ -64,18 +64,10 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
-        MyAccessibilityService.registerChannel(channel)
+        PaymentInbox.registerChannel(channel)
 
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
-                "isAccessibilityServiceEnabled" -> {
-                    result.success(isAccessibilityServiceEnabled())
-                }
-                "openAccessibilitySettings" -> {
-                    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                    startActivity(intent)
-                    result.success(true)
-                }
                 "isNotificationListenerEnabled" -> {
                     val enabled = androidx.core.app.NotificationManagerCompat
                         .getEnabledListenerPackages(this)
@@ -167,7 +159,7 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "simulateNotification" -> {
                     val text = call.argument<String>("text") ?: ""
-                    MyAccessibilityService.simulateNotification(text, this)
+                    PaymentInbox.simulateNotification(text, this)
                     result.success(true)
                 }
                 else -> {
@@ -243,14 +235,5 @@ class MainActivity : FlutterFragmentActivity() {
                 ))
             }
         }
-    }
-
-    private fun isAccessibilityServiceEnabled(): Boolean {
-        val service = "$packageName/${MyAccessibilityService::class.java.canonicalName}"
-        val enabledServices = Settings.Secure.getString(
-            contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ) ?: return false
-        return enabledServices.contains(service)
     }
 }

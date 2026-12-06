@@ -6,11 +6,9 @@ import android.service.notification.StatusBarNotification
 import android.util.Log
 
 /**
- * Lee las notificaciones de las apps de pago y las pasa al mismo lector de reglas
- * que usa la pantalla (`MyAccessibilityService.handleText`), que ya evita duplicados.
- *
- * Es la vía principal: el sistema entrega la notificación completa aunque el
- * servicio de Accesibilidad no reciba el aviso (pasa en algunos Samsung).
+ * Lee las notificaciones de las apps de pago y las pasa al lector de reglas
+ * (`PaymentInbox.handleText`), que ya evita duplicados. Es la única lectura automática en
+ * Android: la de pantalla (Accesibilidad) se quitó porque Play Protect y Yape la marcaban.
  */
 class PaymentNotificationListener : NotificationListenerService() {
 
@@ -92,10 +90,10 @@ class PaymentNotificationListener : NotificationListenerService() {
             return
         }
         Log.d(TAG, "notificación de ${sbn.packageName}, llegó $age ms después de publicarse")
-        MyAccessibilityService.handleText(
+        PaymentInbox.handleText(
             applicationContext,
             "$title $text $bigText".trim(),
-            MyAccessibilityService.ORIGIN_LISTENER,
+            PaymentInbox.ORIGIN_LISTENER,
             sbn.packageName,
             // Recién llegada, aunque se lea al reconectarse, va como cualquier otra.
             recoveredAt = if (age > STALE_MS) sbn.postTime else null,
@@ -115,12 +113,12 @@ class PaymentNotificationListener : NotificationListenerService() {
             CaptureLog.of(context).add(app, "notificación", HiddenNotification.MARK, "oculto por Android")
         }
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            if (MyAccessibilityService.lastPaymentFrom(app) >= at - HIDDEN_GRACE_MS) {
-                Log.d(TAG, "el aviso oculto se leyó por accesibilidad")
+            if (PaymentInbox.lastPaymentFrom(app) >= at - HIDDEN_GRACE_MS) {
+                Log.d(TAG, "el aviso oculto se leyó igual")
                 return@postDelayed
             }
             NativeQueue.recordHidden(context, label, at)
-            PaymentNotifier.notifyHidden(context, label, MyAccessibilityService.getInstance() != null)
+            PaymentNotifier.notifyHidden(context, label)
         }, HIDDEN_GRACE_MS)
     }
 

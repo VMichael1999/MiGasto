@@ -564,7 +564,7 @@ class OverlayService : Service() {
         } catch (e: Exception) {
             // Sin permiso de superposición: el pago ya quedó pendiente en la app.
             overlayView = null
-            MyAccessibilityService.notifyFlutterSaved()
+            PaymentInbox.notifyFlutterSaved()
             stopSelf()
             return
         }
@@ -611,7 +611,7 @@ class OverlayService : Service() {
      * Movimientos > Por confirmar, donde ya está.
      */
     private fun finishWith(confirmed: Boolean) {
-        if (confirmed) act("confirm") else MyAccessibilityService.notifyFlutterSaved()
+        if (confirmed) act("confirm") else PaymentInbox.notifyFlutterSaved()
         close()
     }
 
@@ -625,7 +625,7 @@ class OverlayService : Service() {
     private fun act(action: String) {
         if (ref.isEmpty()) return
         NativeQueue.enqueueAction(this, action, ref)
-        MyAccessibilityService.notifyFlutterSaved()
+        PaymentInbox.notifyFlutterSaved()
     }
 
     /**
@@ -633,7 +633,7 @@ class OverlayService : Service() {
      * revisarlo o cambiarlo.
      */
     private fun openEdit() {
-        MyAccessibilityService.notifyFlutterSaved()
+        PaymentInbox.notifyFlutterSaved()
         try {
             startActivity(PaymentNotifier.movementIntent(this, ref))
         } catch (e: Exception) {

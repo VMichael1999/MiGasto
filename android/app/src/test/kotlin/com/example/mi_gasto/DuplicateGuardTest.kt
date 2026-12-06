@@ -9,9 +9,9 @@ class DuplicateGuardTest {
     private var now = 1_000_000L
     private val guard = DuplicateGuard(window) { now }
     private val key = "yape|ingreso|1.00"
-    private val listener = MyAccessibilityService.ORIGIN_LISTENER
-    private val access = MyAccessibilityService.ORIGIN_ACCESS
-    private val screen = MyAccessibilityService.ORIGIN_SCREEN
+    private val listener = PaymentInbox.ORIGIN_LISTENER
+    private val access = PaymentInbox.ORIGIN_ACCESS
+    private val screen = PaymentInbox.ORIGIN_SCREEN
 
     private fun dup(origin: String, k: String = key, app: String? = null) = guard.isDuplicate(k, origin, listener, app)
 

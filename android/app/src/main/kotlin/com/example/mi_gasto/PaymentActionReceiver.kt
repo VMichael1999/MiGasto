@@ -20,7 +20,7 @@ class PaymentActionReceiver : BroadcastReceiver() {
         NativeQueue.enqueueAction(context, action, ref)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.cancel(intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0))
-        MyAccessibilityService.notifyFlutterSaved()
+        PaymentInbox.notifyFlutterSaved()
     }
 
     companion object {

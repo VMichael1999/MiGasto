@@ -23,18 +23,6 @@
             android:value="${MAPS_API_KEY}" />
 
         <service
-            android:name=".MyAccessibilityService"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config" />
-        </service>
-
-        <service
             android:name=".PaymentNotificationListener"
             android:label="MiGasto"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
